@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="BedrockAI.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:pages="clr-namespace:BedrockAI.Pages"
+    Title="BedrockAI">
+
+    <FlyoutItem Title="Home" Route="home">
+        <ShellContent ContentTemplate="{DataTemplate pages:MainPage}" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Authentication" Route="auth">
+        <ShellContent Title="Login" ContentTemplate="{DataTemplate pages:LoginPage}" Route="login" />
+        <ShellContent Title="Profile" ContentTemplate="{DataTemplate pages:ProfilePage}" Route="profile" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Tenants" Route="tenants">
+        <ShellContent Title="Organizations" ContentTemplate="{DataTemplate pages:TenantListPage}" Route="tenant-list" />
+        <ShellContent Title="Create Organization" ContentTemplate="{DataTemplate pages:TenantCreatePage}" Route="tenant-create" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Users &amp; Roles" Route="users-roles">
+        <ShellContent Title="Users" ContentTemplate="{DataTemplate pages:UserListPage}" Route="users" />
+        <ShellContent Title="Roles" ContentTemplate="{DataTemplate pages:RoleListPage}" Route="roles" />
+        <ShellContent Title="Permissions" ContentTemplate="{DataTemplate pages:PermissionListPage}" Route="permissions" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="ChatGPT" Route="chatgpt">
+        <ShellContent Title="Chat" ContentTemplate="{DataTemplate pages:ChatPage}" Route="chat" />
+        <ShellContent Title="Prompts" ContentTemplate="{DataTemplate pages:PromptManagementPage}" Route="prompts" />
+        <ShellContent Title="Questions" ContentTemplate="{DataTemplate pages:QuestionManagementPage}" Route="questions" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Documents" Route="documents">
+        <ShellContent Title="Upload" ContentTemplate="{DataTemplate pages:DocumentUploadPage}" Route="document-upload" />
+        <ShellContent Title="Library" ContentTemplate="{DataTemplate pages:DocumentLibraryPage}" Route="document-library" />
+        <ShellContent Title="Knowledge Base" ContentTemplate="{DataTemplate pages:KnowledgeBasePage}" Route="knowledge-base" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Charts" Route="charts">
+        <ShellContent Title="Charts" ContentTemplate="{DataTemplate pages:ChartListPage}" Route="charts-list" />
+        <ShellContent Title="Create Chart" ContentTemplate="{DataTemplate pages:ChartCreatePage}" Route="charts-create" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Subscriptions" Route="subscriptions">
+        <ShellContent Title="Subscription" ContentTemplate="{DataTemplate pages:SubscriptionPage}" Route="subscription" />
+        <ShellContent Title="Plans" ContentTemplate="{DataTemplate pages:SubscriptionPlansPage}" Route="subscription-plans" />
+    </FlyoutItem>
+
+    <FlyoutItem Title="Admin" Route="admin">
+        <ShellContent Title="Feature Flags" ContentTemplate="{DataTemplate pages:FeatureFlagsPage}" Route="feature-flags" />
+        <ShellContent Title="Integrations" ContentTemplate="{DataTemplate pages:ApiConfigurationPage}" Route="integrations" />
+        <ShellContent Title="Migrations" ContentTemplate="{DataTemplate pages:MigrationPage}" Route="migrations" />
+    </FlyoutItem>
+</Shell>

@@ -1,0 +1,10 @@
+<api type="debug" assembly-name="BedrockAI" mvid="5612cf71b90a44089fa716525f5d14b5">
+  <java-to-managed>
+    <entry java-name="crc642fbc229daf473239/MainActivity" managed-name="BedrockAI.MainActivity, BedrockAI" managed-type-token-id="33554474" />
+    <entry java-name="crc642fbc229daf473239/MainApplication" managed-name="BedrockAI.MainApplication, BedrockAI" managed-type-token-id="33554475" />
+  </java-to-managed>
+  <managed-to-java>
+    <entry java-name="crc642fbc229daf473239/MainActivity" managed-name="BedrockAI.MainActivity, BedrockAI" managed-type-token-id="33554474" />
+    <entry java-name="crc642fbc229daf473239/MainApplication" managed-name="BedrockAI.MainApplication, BedrockAI" managed-type-token-id="33554475" />
+  </managed-to-java>
+</api>

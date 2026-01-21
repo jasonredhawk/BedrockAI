@@ -1,0 +1,86 @@
+@page "/profile"
+@using Blazor_Bedrock.Data.Models
+@using Blazor_Bedrock.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager Navigation
+@inject IDatabaseSyncService DbSync
+@rendermode InteractiveServer
+
+<PageTitle>Profile</PageTitle>
+
+<div class="container mt-4" style="max-width: 800px;">
+    <h4 class="mb-4">My Profile</h4>
+    
+    @if (_user != null)
+    {
+        <div class="card shadow">
+            <div class="card-body p-4">
+                <h6 class="mb-3">Personal Information</h6>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>First Name</strong>
+                        <p>@(_user.FirstName ?? "Not set")</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Last Name</strong>
+                        <p>@(_user.LastName ?? "Not set")</p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <strong>Email</strong>
+                        <p>@_user.Email</p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <strong>Status</strong>
+                        <p>
+                            @if (_user.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Inactive</span>
+                            }
+                        </p>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button class="btn btn-primary" @onclick="NavigateToEdit">
+                        Edit Profile
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private ApplicationUser? _user;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (authState.User?.Identity?.IsAuthenticated == true)
+        {
+            var userId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!string.IsNullOrEmpty(userId))
+            {
+                await DbSync.ExecuteAsync(async () =>
+                {
+                    _user = await UserManager.FindByIdAsync(userId);
+                });
+            }
+        }
+    }
+
+    private void NavigateToEdit()
+    {
+        Navigation.NavigateTo("/profile/edit");
+    }
+}

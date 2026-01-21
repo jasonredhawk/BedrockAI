@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BedrockAI.Pages.MainPage"
+             Title="Home">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="16">
+            <Label Text="BedrockAI"
+                   FontSize="28"
+                   FontAttributes="Bold" />
+
+            <Frame Padding="12" BorderColor="#e0e0e0">
+                <VerticalStackLayout Spacing="6">
+                    <Label x:Name="UserLabel" Text="Not signed in" FontAttributes="Bold" />
+                    <Label x:Name="TenantLabel" Text="No active organization" FontSize="12" TextColor="Gray" />
+                    <Label x:Name="StatusLabel" Text="Sign in to access features." FontSize="12" TextColor="Gray" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <HorizontalStackLayout Spacing="12">
+                <Button x:Name="LoginButton" Text="Sign In" Clicked="OnLoginClicked" />
+                <Button x:Name="SelectTenantButton" Text="Select Organization" Clicked="OnSelectTenantClicked" />
+            </HorizontalStackLayout>
+
+            <Label Text="Quick Actions" FontAttributes="Bold" />
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="12">
+                <Button Grid.Row="0" Grid.Column="0" Text="ChatGPT" Clicked="OnChatClicked" />
+                <Button Grid.Row="0" Grid.Column="1" Text="Documents" Clicked="OnDocumentsClicked" />
+                <Button Grid.Row="1" Grid.Column="0" Text="Charts" Clicked="OnChartsClicked" />
+                <Button Grid.Row="1" Grid.Column="1" Text="Users" Clicked="OnUsersClicked" />
+                <Button Grid.Row="2" Grid.Column="0" Text="Roles" Clicked="OnRolesClicked" />
+                <Button Grid.Row="2" Grid.Column="1" Text="Admin" Clicked="OnAdminClicked" />
+            </Grid>
+
+            <Label x:Name="FeatureHeader" Text="Feature Flags" FontAttributes="Bold" />
+            <CollectionView x:Name="FeatureCollection">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Frame Padding="10" Margin="0,4" BorderColor="#e0e0e0">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <VerticalStackLayout>
+                                    <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                    <Label Text="{Binding Description}" FontSize="12" TextColor="Gray" />
+                                </VerticalStackLayout>
+                                <Label Grid.Column="1"
+                                       Text="{Binding IsEnabled}"
+                                       FontSize="12"
+                                       TextColor="Gray"
+                                       VerticalOptions="Center" />
+                            </Grid>
+                        </Frame>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

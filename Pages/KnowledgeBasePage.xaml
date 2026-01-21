@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BedrockAI.Pages.KnowledgeBasePage"
+             Title="Knowledge Base">
+
+    <VerticalStackLayout Padding="24" Spacing="12">
+        <Button Text="Create Knowledge Base" Clicked="OnCreateClicked" />
+
+        <CollectionView x:Name="RagCollection">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Frame Padding="12" Margin="0,4" BorderColor="#e0e0e0">
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="6">
+                            <VerticalStackLayout>
+                                <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                <Label Text="{Binding Description}" FontSize="12" TextColor="Gray" />
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1"
+                                    Text="Docs"
+                                    CommandParameter="{Binding Id}"
+                                    Clicked="OnAddDocClicked" />
+                            <Button Grid.Column="2"
+                                    Text="Remove"
+                                    CommandParameter="{Binding Id}"
+                                    Clicked="OnRemoveDocClicked" />
+                            <Button Grid.Column="3"
+                                    Text="Index"
+                                    CommandParameter="{Binding Id}"
+                                    Clicked="OnIndexClicked" />
+                            <Button Grid.Column="4"
+                                    Text="Query"
+                                    CommandParameter="{Binding Id}"
+                                    Clicked="OnQueryClicked" />
+                        </Grid>
+                    </Frame>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </VerticalStackLayout>
+
+</ContentPage>
+

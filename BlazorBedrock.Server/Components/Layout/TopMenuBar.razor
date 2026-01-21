@@ -1,0 +1,160 @@
+@using Blazor_Bedrock.Services.Navigation
+@using Blazor_Bedrock.Services.Tenant
+@using Microsoft.AspNetCore.Components.Authorization
+@implements IDisposable
+@inject IMenuService MenuService
+@inject ITenantService TenantService
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/">@ProjectTitle</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                @foreach (var item in _menuItems)
+                {
+                    @if (item.Children != null && item.Children.Any())
+                    {
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown-@item.Title" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                @if (!string.IsNullOrEmpty(item.Icon))
+                                {
+                                    <i class="@item.Icon me-1"></i>
+                                }
+                                @item.Title
+                            </a>
+                            <ul class="dropdown-menu" aria-labelledby="navbarDropdown-@item.Title">
+                                @foreach (var child in item.Children)
+                                {
+                                    <li>
+                                        <a class="dropdown-item" href="@child.Href" @onclick="() => NavigateTo(child.Href)">
+                                            @if (!string.IsNullOrEmpty(child.Icon))
+                                            {
+                                                <i class="@child.Icon me-2"></i>
+                                            }
+                                            @child.Title
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                        </li>
+                    }
+                    else if (!string.IsNullOrEmpty(item.Href))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" href="@item.Href">
+                                @if (!string.IsNullOrEmpty(item.Icon))
+                                {
+                                    <i class="@item.Icon me-1"></i>
+                                }
+                                @item.Title
+                            </a>
+                        </li>
+                    }
+                }
+            </ul>
+            <ul class="navbar-nav">
+                <TenantSelector />
+                <UserMenu />
+            </ul>
+        </div>
+    </div>
+</nav>
+
+@code {
+    [Parameter] public string ProjectTitle { get; set; } = "Blazor Bedrock";
+    
+    private List<MenuItem> _menuItems = new();
+    private bool _isUpdating = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UpdateMenuItems();
+        
+        // Subscribe to authentication state changes
+        AuthStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+        
+        // Subscribe to navigation changes to refresh menu when tenant might change
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        // Refresh menu when navigating (in case tenant changed)
+        await UpdateMenuItems();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async void OnAuthenticationStateChanged(Task<AuthenticationState> authStateTask)
+    {
+        await UpdateMenuItems();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task UpdateMenuItems()
+    {
+        // Prevent concurrent execution
+        if (_isUpdating)
+            return;
+
+        try
+        {
+            _isUpdating = true;
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            if (authState.User?.Identity?.IsAuthenticated == true)
+            {
+                var userId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                var tenantId = TenantService.GetCurrentTenantId();
+                
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    _menuItems = await MenuService.GetMenuItemsAsync(userId, tenantId);
+                }
+            }
+            else
+            {
+                // Show no menu items for unauthenticated users (Login button is in UserMenu component)
+                _menuItems = new List<MenuItem>();
+            }
+        }
+        catch (Exception ex)
+        {
+            // Ignore disposed object exceptions - component might be disposing
+            if (ex is ObjectDisposedException)
+            {
+                return;
+            }
+            // Set default menu on error (empty for unauthenticated users, Login button is in UserMenu component)
+            _menuItems = new List<MenuItem>();
+        }
+        finally
+        {
+            _isUpdating = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (AuthStateProvider != null)
+        {
+            AuthStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+        }
+        if (Navigation != null)
+        {
+            Navigation.LocationChanged -= OnLocationChanged;
+        }
+    }
+
+    private void NavigateTo(string? href)
+    {
+        if (!string.IsNullOrEmpty(href))
+        {
+            Navigation.NavigateTo(href);
+        }
+    }
+}

@@ -1,0 +1,2959 @@
+@page "/chatgpt/chat"
+@using Blazor_Bedrock.Services.ChatGpt
+@using Blazor_Bedrock.Services.Tenant
+@using Blazor_Bedrock.Services
+@using Blazor_Bedrock.Services.Document
+@using Blazor_Bedrock.Services.Subscription
+@using Blazor_Bedrock.Services.FeatureFlag
+@using Blazor_Bedrock.Services.Rag
+@using Blazor_Bedrock.Data.Models
+@using Blazor_Bedrock.Data
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.WebUtilities
+@using ChatMessage = Blazor_Bedrock.Services.ChatGpt.ChatMessage
+@using Markdig
+@inject IChatGptService ChatGptService
+@inject IPromptService PromptService
+@inject IQuestionService QuestionService
+@inject ITenantService TenantService
+@inject IDocumentService DocumentService
+@inject IRagService RagService
+@inject ISubscriptionLimitationService LimitationService
+@inject IFeatureFlagService FeatureFlagService
+@inject Blazor_Bedrock.Infrastructure.ExternalApis.IDocumentProcessor DocumentProcessor
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager Navigation
+@inject INotificationService NotificationService
+@inject Microsoft.JSInterop.IJSRuntime JSRuntime
+@inject ILogger<Chat> Logger
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+
+<PageTitle>ChatGPT Chat</PageTitle>
+
+@if (_featureDisabled)
+{
+    <div class="container mt-4">
+        <div class="alert alert-warning">
+            <h5>Feature Disabled</h5>
+            <p>@_featureError</p>
+            <p>Redirecting to home page...</p>
+        </div>
+    </div>
+}
+else
+{
+<style>
+    .chat-container {
+        height: 100%;
+        overflow: hidden;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .chat-page-container {
+        transition: height 0.2s ease;
+    }
+    
+    .conversation-sidebar {
+        background: #f8f9fa;
+        border-right: 1px solid #dee2e6;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        width: 100%;
+        box-sizing: border-box;
+        max-width: 100%;
+    }
+    
+    .conversation-item {
+        padding: 12px 16px;
+        margin: 4px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-align: left;
+    }
+    
+    .conversation-item:hover {
+        background: #e9ecef;
+    }
+    
+    .conversation-item:hover .btn-link {
+        opacity: 1 !important;
+    }
+    
+    .conversation-item.active {
+        background: #0d6efd;
+        color: white;
+    }
+    
+    .conversation-item.active:hover .btn-link {
+        color: #ffc107 !important;
+    }
+    
+    .message-bubble {
+        max-width: 75%;
+        padding: 12px 16px;
+        border-radius: 18px;
+        margin-bottom: 12px;
+        word-wrap: break-word;
+        line-height: 1.5;
+    }
+    
+    .message-user {
+        background: #0d6efd;
+        color: white;
+        margin-left: auto;
+        border-bottom-right-radius: 4px;
+    }
+    
+    .message-assistant {
+        background: #f8f9fa;
+        color: #212529;
+        border: 1px solid #dee2e6;
+        margin-right: auto;
+        border-bottom-left-radius: 4px;
+    }
+    
+    .markdown-content {
+        line-height: 1.6;
+    }
+    
+    .markdown-content h1,
+    .markdown-content h2,
+    .markdown-content h3,
+    .markdown-content h4,
+    .markdown-content h5,
+    .markdown-content h6 {
+        margin-top: 1em;
+        margin-bottom: 0.5em;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+    
+    .markdown-content h1 { font-size: 1.5em; }
+    .markdown-content h2 { font-size: 1.3em; }
+    .markdown-content h3 { font-size: 1.1em; }
+    .markdown-content h4 { font-size: 1em; }
+    .markdown-content h5 { font-size: 0.9em; }
+    .markdown-content h6 { font-size: 0.85em; }
+    
+    .markdown-content p {
+        margin-bottom: 1em;
+    }
+    
+    .markdown-content ul,
+    .markdown-content ol {
+        margin-bottom: 1em;
+        padding-left: 2em;
+    }
+    
+    .markdown-content li {
+        margin-bottom: 0.25em;
+    }
+    
+    .markdown-content code {
+        background-color: rgba(0, 0, 0, 0.05);
+        padding: 0.2em 0.4em;
+        border-radius: 3px;
+        font-size: 0.9em;
+        font-family: 'Courier New', monospace;
+    }
+    
+    .markdown-content pre {
+        background-color: rgba(0, 0, 0, 0.05);
+        padding: 1em;
+        border-radius: 4px;
+        overflow-x: auto;
+        margin-bottom: 1em;
+    }
+    
+    .markdown-content pre code {
+        background-color: transparent;
+        padding: 0;
+    }
+    
+    .markdown-content blockquote {
+        border-left: 4px solid #dee2e6;
+        padding-left: 1em;
+        margin-left: 0;
+        margin-bottom: 1em;
+        color: #6c757d;
+    }
+    
+    .markdown-content table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-bottom: 1em;
+    }
+    
+    .markdown-content table th,
+    .markdown-content table td {
+        border: 1px solid #dee2e6;
+        padding: 0.5em;
+        text-align: left;
+    }
+    
+    .markdown-content table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    
+    .markdown-content a {
+        color: #0d6efd;
+        text-decoration: none;
+    }
+    
+    .markdown-content a:hover {
+        text-decoration: underline;
+    }
+    
+    .markdown-content strong {
+        font-weight: 600;
+    }
+    
+    .markdown-content em {
+        font-style: italic;
+    }
+    
+    .markdown-content hr {
+        border: none;
+        border-top: 1px solid #dee2e6;
+        margin: 1.5em 0;
+    }
+    
+    .message-container {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 16px;
+    }
+    
+    .message-header {
+        font-size: 0.75rem;
+        color: #6c757d;
+        margin-bottom: 4px;
+        padding: 0 4px;
+    }
+    
+    .chat-input-area {
+        border-top: 1px solid #dee2e6;
+        padding: 12px;
+        background: white;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+    
+    .messages-container {
+        /* This is the ONLY scrollable area */
+        flex: 1 1 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 20px;
+        background: #f8f9fa;
+        min-height: 0;
+        /* Critical: allows flex item to shrink below content size */
+    }
+    
+    .chat-main-area {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: #6c757d;
+    }
+    
+    .question-quick-btn {
+        font-size: 0.75rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 200px;
+    }
+    
+    /* Mobile Responsive Styles */
+    @@media (max-width: 767.98px) {
+        .chat-page-container {
+            height: calc(100vh - 56px - var(--logger-height, 0px)) !important;
+            max-height: calc(100vh - 56px - var(--logger-height, 0px)) !important;
+            margin-top: 0 !important;
+        }
+        
+        .sidebar-mobile-toggle {
+            display: block !important;
+            position: fixed !important;
+            top: 60px !important;
+            left: 12px !important;
+            z-index: 1001 !important;
+            background: white !important;
+            border: 1px solid #dee2e6 !important;
+            border-radius: 4px !important;
+            padding: 8px 12px !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+            cursor: pointer !important;
+        }
+        
+        .conversation-sidebar-wrapper {
+            position: fixed !important;
+            top: 56px !important;
+            left: 0 !important;
+            width: 100% !important;
+            max-width: 320px !important;
+            height: calc(100vh - 56px - var(--logger-height, 0px)) !important;
+            max-height: calc(100vh - 56px - var(--logger-height, 0px)) !important;
+            z-index: 999 !important;
+            background: white !important;
+            transform: translateX(-100%) !important;
+            transition: transform 0.3s ease !important;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.1) !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        
+        .conversation-sidebar-wrapper.show {
+            transform: translateX(0) !important;
+        }
+        
+        .sidebar-overlay {
+            display: none !important;
+            position: fixed !important;
+            top: 56px !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: calc(100vh - 56px - var(--logger-height, 0px)) !important;
+            background: rgba(0, 0, 0, 0.5) !important;
+            z-index: 998 !important;
+        }
+        
+        .sidebar-overlay.show {
+            display: block !important;
+        }
+        
+        .chat-main-wrapper {
+            width: 100% !important;
+            flex: 1 1 100% !important;
+            max-width: 100% !important;
+        }
+        
+        .message-bubble {
+            max-width: 85%;
+        }
+        
+        .chat-page-container .row {
+            flex-direction: row;
+        }
+        
+        /* Ensure sidebar wrapper is always visible on mobile for transform to work */
+        .chat-page-container .row > .col-md-3.conversation-sidebar-wrapper {
+            display: flex !important;
+            visibility: visible !important;
+        }
+        
+        .chat-page-container .row > .col-md-9 {
+            flex: 1 1 100% !important;
+            max-width: 100% !important;
+            width: 100% !important;
+        }
+    }
+    
+    @@media (min-width: 768px) {
+        .sidebar-mobile-toggle {
+            display: none !important;
+        }
+        
+        .sidebar-overlay {
+            display: none !important;
+        }
+        
+        .conversation-sidebar-wrapper {
+            position: relative !important;
+            transform: none !important;
+            top: auto !important;
+            left: auto !important;
+            width: auto !important;
+            height: 100% !important;
+            max-height: 100% !important;
+            z-index: auto !important;
+            box-shadow: none !important;
+        }
+    }
+</style>
+
+<div class="container-fluid p-0 chat-page-container" style="height: calc(100vh - 56px - var(--logger-height, 0px) - 32px); max-height: calc(100vh - 56px - var(--logger-height, 0px) - 32px); overflow: hidden; position: relative; width: 100%; box-sizing: border-box; margin: 0; margin-top: -1.5rem; display: flex; flex-direction: column;">
+    @if (!_featureDisabled)
+    {
+        @* Mobile Sidebar Toggle Button *@
+        <button type="button" class="btn btn-sm sidebar-mobile-toggle" @onclick="ToggleSidebar" @onclick:preventDefault="false" title="Toggle Sidebar">
+            <i class="bi bi-list"></i>
+        </button>
+        
+        @* Mobile Sidebar Overlay *@
+        <div class="sidebar-overlay @(_sidebarVisible ? "show" : "")" @onclick="CloseSidebar"></div>
+        
+        <div class="row g-0" style="height: 100%; max-height: 100%; flex: 1; min-height: 0; overflow: hidden; display: flex; width: 100%; box-sizing: border-box; margin: 0 !important; flex-grow: 1;">
+            @* Left Sidebar - Conversations and Questions *@
+            <div class="col-md-3 p-0 conversation-sidebar-wrapper @(_sidebarVisible ? "show" : "")" style="height: 100%; max-height: 100%; overflow: hidden; box-sizing: border-box; border-right: 1px solid #dee2e6;">
+                <div class="conversation-sidebar" style="height: 100%; max-height: 100%; width: 100%; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column;">
+                    @* Conversations Section *@
+                    <div style="padding: 16px; border-bottom: 1px solid #dee2e6;">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="mb-0">Conversations</h6>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-primary" @onclick="CreateNewConversation" title="New Conversation">
+                                    <i class="bi bi-plus-circle"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary d-md-none" @onclick="CloseSidebar" title="Close Sidebar">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(_preferredModel))
+                        {
+                            <span class="badge bg-info">@_preferredModel</span>
+                        }
+                        @* Subscription Limitation Counter *@
+                        @if (_subscriptionsEnabled && _conversationLimitations != null)
+                        {
+                            <div class="mt-2">
+                                <div class="d-flex align-items-center">
+                                    <span class="text-muted me-2" style="font-size: 0.875rem;">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Conversations:
+                                    </span>
+                                    @if (_maxConversations.HasValue)
+                                    {
+                                        <span class="@GetConversationBadgeClass()" style="font-size: 0.875rem;">
+                                            @_currentConversationCount / @_maxConversations
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success" style="font-size: 0.875rem;">
+                                            @_currentConversationCount (Unlimited)
+                                        </span>
+                                    }
+                                </div>
+                                @if (_maxConversations.HasValue)
+                                {
+                                    @if (_currentConversationCount >= _maxConversations)
+                                    {
+                                        <div class="alert alert-warning alert-sm mt-2 mb-0 py-1" style="font-size: 0.75rem;">
+                                            <small><i class="bi bi-exclamation-triangle me-1"></i>Limit reached.</small>
+                                        </div>
+                                    }
+                                    else if (_currentConversationCount >= _maxConversations * 0.9)
+                                    {
+                                        <div class="alert alert-info alert-sm mt-2 mb-0 py-1" style="font-size: 0.75rem;">
+                                            <small><i class="bi bi-info-circle me-1"></i>Approaching limit.</small>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        }
+                    </div>
+                    
+                    <div style="flex: 1 1 40%; min-height: 200px; max-height: 50%; overflow-y: auto; overflow-x: hidden; border-bottom: 1px solid #dee2e6;">
+                        @if (_conversations.Any())
+                        {
+                            @foreach (var conv in _conversations)
+                            {
+                                var hasUploadedDoc = !string.IsNullOrEmpty(conv.OpenAiThreadId) && 
+                                                    !string.IsNullOrEmpty(conv.OpenAiAssistantId) &&
+                                                    !string.IsNullOrEmpty(conv.OpenAiFileIds);
+                                
+                                <div class="conversation-item @(conv.Id == _currentConversationId ? "active" : "")"
+                                     @onclick="() => LoadConversation(conv.Id)">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div class="d-flex align-items-center" style="flex: 1; min-width: 0;">
+                                            <i class="bi bi-chat-bubble me-2"></i>
+                                            <div style="flex: 1; min-width: 0;">
+                                                <div style="@GetConversationItemStyle(conv.Id)">
+                                                    @conv.Title
+                                                    @if (hasUploadedDoc)
+                                                    {
+                                                        <i class="bi bi-cloud-check-fill text-success ms-1" style="font-size: 0.75rem;" title="Document in OpenAI memory"></i>
+                                                    }
+                                                </div>
+                                                @if (conv.UpdatedAt.HasValue)
+                                                {
+                                                    <small class="text-muted" style="font-size: 0.7rem;">
+                                                        @GetRelativeTime(conv.UpdatedAt.Value)
+                                                    </small>
+                                                }
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-sm btn-link text-danger p-1 ms-2" 
+                                                @onclick:stopPropagation="true"
+                                                @onclick="() => DeleteConversation(conv.Id)"
+                                                title="Delete conversation"
+                                                style="flex-shrink: 0; opacity: 0.7; transition: opacity 0.2s;">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="text-center p-4 text-muted">
+                                <p class="mb-1">No conversations yet</p>
+                                <small>Start a new conversation to begin</small>
+                            </div>
+                        }
+                    </div>
+                    
+                    @* Questions Section *@
+                    <div style="flex: 1 1 60%; min-height: 200px; overflow: hidden; display: flex; flex-direction: column;">
+                        <div style="padding: 16px; border-bottom: 1px solid #dee2e6; flex-shrink: 0;">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <h6 class="mb-0">Saved Questions</h6>
+                                <button class="btn btn-sm btn-outline-primary" @onclick="NavigateToQuestions" title="Manage Questions">
+                                    <i class="bi bi-gear"></i>
+                                </button>
+                            </div>
+                            <div class="mb-2">
+                                <input type="text" 
+                                       class="form-control form-control-sm" 
+                                       placeholder="Filter questions..." 
+                                       @bind="_questionFilter"
+                                       @bind:event="oninput"
+                                       style="font-size: 0.75rem;" />
+                            </div>
+                            <div class="mb-2">
+                                <select class="form-select form-select-sm" @bind="_selectedQuestionGroupFilter" @bind:event="onchange">
+                                    <option value="">All Groups</option>
+                                    @foreach (var group in _questionGroups)
+                                    {
+                                        <option value="@group.Id">@group.Name</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;">
+                            @if (_filteredQuestions.Any())
+                            {
+                                @* Group questions by their group *@
+                                @foreach (var questionGroup in _filteredQuestions.GroupBy(q => q.Group?.Name ?? "Ungrouped").OrderBy(g => g.Key == "Ungrouped" ? 1 : 0).ThenBy(g => g.Key))
+                                {
+                                    <div style="border-bottom: 1px solid #e9ecef; margin-bottom: 8px;">
+                                        @* Group Header *@
+                                        <div style="padding: 8px 12px; background: #f8f9fa; border-bottom: 1px solid #dee2e6;">
+                                            <div class="d-flex align-items-center">
+                                                <i class="bi bi-folder-fill me-2" style="color: #6c757d;"></i>
+                                                <strong style="font-size: 0.8rem; color: #495057;">@questionGroup.Key</strong>
+                                                <span class="badge bg-secondary ms-2" style="font-size: 0.65rem;">@questionGroup.Count()</span>
+                                            </div>
+                                        </div>
+                                        
+                                        @* Questions in this group *@
+                                        @foreach (var question in questionGroup.OrderBy(q => q.Order))
+                                        {
+                                            <div class="conversation-item" style="cursor: default; padding: 8px 12px; padding-left: 32px;">
+                                                <div class="d-flex align-items-start justify-content-between">
+                                                    <div style="flex: 1; min-width: 0; margin-right: 8px;">
+                                                        <div style="font-size: 0.875rem; font-weight: 500; margin-bottom: 4px;">
+                                                            @question.QuestionText
+                                                        </div>
+                                                        @* Show group name below question (old way) *@
+                                                        @if (question.Group != null)
+                                                        {
+                                                            <small class="text-muted" style="font-size: 0.7rem;">
+                                                                <i class="bi bi-folder me-1"></i>@question.Group.Name
+                                                            </small>
+                                                        }
+                                                        @if (!string.IsNullOrWhiteSpace(question.Description))
+                                                        {
+                                                            <small class="text-muted d-block" style="font-size: 0.7rem;">
+                                                                @question.Description
+                                                            </small>
+                                                        }
+                                                    </div>
+                                                    <div class="d-flex gap-1" style="flex-shrink: 0; flex-direction: column;">
+                                                        @* Simple button to ask question in current conversation *@
+                                                        @if (_currentConversationId.HasValue)
+                                                        {
+                                                            <button class="btn btn-sm btn-primary" 
+                                                                    @onclick="() => AskQuestionInConversation(question.QuestionText)"
+                                                                    disabled="@_isLoading"
+                                                                    title="Ask this question in the current conversation">
+                                                                <i class="bi bi-send me-1"></i>Ask
+                                                            </button>
+                                                        }
+                                                        else
+                                                        {
+                                                            <small class="text-muted" style="font-size: 0.7rem;">Load a conversation</small>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            }
+                            else if (_questionGroups.Any() || _allQuestions.Any())
+                            {
+                                <div class="text-center p-4 text-muted">
+                                    <p class="mb-1">No questions match filter</p>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center p-4 text-muted">
+                                    <p class="mb-1">No saved questions</p>
+                                    <small><a href="/chatgpt/questions" class="text-primary">Create questions</a> to use batch processing</small>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            @* Main Chat Area *@
+            <div class="col-md-9 p-0 chat-main-wrapper" style="height: 100%; max-height: 100%; display: flex; flex-direction: column; overflow: hidden; width: 100%; box-sizing: border-box; max-width: 100%; flex: 1; min-height: 0;">
+                <div style="height: 100%; max-height: 100%; display: flex; flex-direction: column; overflow: hidden; width: 100%; box-sizing: border-box; max-width: 100%; flex: 1; min-height: 0;">
+                    @* Header *@
+                    <div style="padding: 12px 16px; border-bottom: 1px solid #dee2e6; background: white; flex: 0 0 auto; box-sizing: border-box; width: 100%; max-width: 100%; overflow: hidden;">
+                        <div class="d-flex align-items-center justify-content-between mb-2" style="width: 100%; box-sizing: border-box;">
+                            <div style="flex: 1; min-width: 0; overflow: hidden;">
+                                <h5 class="mb-0">
+                                    <i class="bi bi-chat-dots me-2"></i>Chat
+                                </h5>
+                            </div>
+                            <div style="flex: 1; min-width: 0; overflow: hidden; text-align: right; padding-right: 12px;">
+                                <h6 class="mb-0" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                    @(_currentConversationId.HasValue ? GetCurrentConversationTitle() : "New Conversation")
+                                </h6>
+                                <small class="text-muted" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                    Model: <button type="button" @onclick="OpenModelSelector" class="btn btn-link p-0 text-primary border-0 align-baseline" style="font-size: 0.875rem; text-decoration: underline; cursor: pointer; vertical-align: baseline;">@(_preferredModel ?? "Default")</button>
+                                </small>
+                                @if (_currentConversationId.HasValue && _conversationLimitations?.MaxQueriesPerConversation.HasValue == true)
+                                {
+                                    var userMessageCount = _messages.Count(m => m.Role == "user");
+                                    var maxQueries = _conversationLimitations.MaxQueriesPerConversation.Value;
+                                    <small class="@GetQueriesLimitClass(userMessageCount, maxQueries)" style="display: block; margin-top: 4px;">
+                                        <i class="bi bi-chat-dots me-1"></i>
+                                        Messages: @userMessageCount / @maxQueries
+                                    </small>
+                                }
+                            </div>
+                            @if (_currentConversationId.HasValue && _messages.Any())
+                            {
+                                <div class="d-flex gap-2" style="flex-shrink: 0; margin-left: 12px;">
+                                    <button class="btn btn-sm btn-outline-primary" @onclick="ExportConversation" title="Export to DOCX">
+                                        <i class="bi bi-file-earmark-word"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" @onclick="ClearCurrentConversation" title="Clear Conversation">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                        <div class="d-flex align-items-center mt-2" style="gap: 12px; flex-wrap: wrap; width: 100%; box-sizing: border-box;">
+                            <div style="min-width: 200px; max-width: calc(100% - 40px); flex: 1 1 auto; width: auto;">
+                                <select class="form-select form-select-sm" value="@_selectedPromptId" @onchange="OnPromptChanged" disabled="@_isLoading">
+                                    <option value="">None (Default)</option>
+                                    @foreach (var prompt in _availablePrompts)
+                                    {
+                                        <option value="@prompt.Id">@prompt.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            @if (_selectedPromptId.HasValue)
+                            {
+                                var selectedPrompt = _availablePrompts.FirstOrDefault(p => p.Id == _selectedPromptId.Value);
+                                @if (selectedPrompt != null && !string.IsNullOrEmpty(selectedPrompt.Description))
+                                {
+                                    <span class="text-info" data-bs-toggle="tooltip" data-bs-placement="top" title="@selectedPrompt.Description">
+                                        <i class="bi bi-info-circle"></i>
+                                    </span>
+                                }
+                            }
+                        </div>
+                        <div class="d-flex align-items-center mt-2" style="gap: 12px; flex-wrap: wrap; width: 100%; box-sizing: border-box;">
+                            <div style="min-width: 200px; max-width: calc(100% - 40px); flex: 1 1 auto; width: auto;">
+                                <select class="form-select form-select-sm" value="@_selectedDocumentId" @onchange="OnDocumentChanged" disabled="@_isLoading">
+                                    <option value="">No Document</option>
+                                    @foreach (var doc in _availableDocuments)
+                                    {
+                                        <option value="@doc.Id">@(doc.Title ?? doc.FileName)</option>
+                                    }
+                                </select>
+                            </div>
+                            @if (_selectedDocumentId.HasValue)
+                            {
+                                <div class="d-flex align-items-center gap-2" style="flex-shrink: 0;">
+                                    <button class="btn btn-sm btn-primary" 
+                                            @onclick="UploadDocumentToOpenAI" 
+                                            disabled="@(_isLoading || _isUploadingDocument)"
+                                            title="Upload document to OpenAI and create/update conversation">
+                                        @if (_isUploadingDocument)
+                                        {
+                                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-cloud-upload me-1"></i>
+                                        }
+                                        Upload to OpenAI
+                                    </button>
+                                    @if (!_isLoading && _currentConversationId.HasValue)
+                                    {
+                                        <button class="btn btn-sm btn-outline-secondary" @onclick="ClearSelectedDocument" title="Remove document from conversation">
+                                            <i class="bi bi-x"></i>
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        @if (_ragEnabled)
+                        {
+                            <div class="d-flex align-items-center mt-2" style="gap: 12px; flex-wrap: wrap; width: 100%; box-sizing: border-box;">
+                                <div style="min-width: 200px; max-width: calc(100% - 40px); flex: 1 1 auto; width: auto;">
+                                    <label class="form-label small mb-1">Knowledge Base (RAG)</label>
+                                    <select class="form-select form-select-sm" value="@_selectedRagGroupId" @onchange="OnRagGroupChanged" @bind:event="onchange" disabled="@_isLoading">
+                                        <option value="">No Knowledge Base</option>
+                                        @foreach (var ragGroup in _availableRagGroups)
+                                        {
+                                            <option value="@ragGroup.Id">@ragGroup.Name</option>
+                                        }
+                                    </select>
+                                    <small class="text-muted" style="font-size: 0.7rem;">Query documents from a knowledge base using RAG</small>
+                                </div>
+                                @if (_selectedRagGroupId.HasValue)
+                                {
+                                    <div class="d-flex align-items-center gap-2" style="flex-shrink: 0; margin-top: 1.5rem;">
+                                        <button class="btn btn-sm btn-outline-secondary" @onclick="ClearSelectedRagGroup" disabled="@_isLoading" title="Remove knowledge base">
+                                            <i class="bi bi-x"></i>
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        @* Upload Progress Bar *@
+                        @if (_isUploadingDocument && !string.IsNullOrEmpty(_uploadProgress))
+                        {
+                            <div class="mt-2" style="max-width: 600px;">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <small class="text-muted" style="font-size: 0.75rem;">@_uploadProgress</small>
+                                    <small class="text-muted" style="font-size: 0.75rem;">@_uploadProgressPercent%</small>
+                                </div>
+                                <div class="progress" style="height: 4px; border-radius: 2px; background-color: #e9ecef;">
+                                    <div class="progress-bar @(_uploadProgressPercent < 100 ? "progress-bar-striped progress-bar-animated" : "")" 
+                                         role="progressbar" 
+                                         style="width: @_uploadProgressPercent%; background-color: #0d6efd; transition: width 0.3s ease;"
+                                         aria-valuenow="@_uploadProgressPercent" 
+                                         aria-valuemin="0" 
+                                         aria-valuemax="100"></div>
+                                </div>
+                            </div>
+                        }
+                        @* Sheet Selection UI for Excel files *@
+                        @if (_showSheetSelection && _availableSheetNames.Any())
+                        {
+                            <div class="mt-2 p-2 border rounded" style="background-color: #f8f9fa;">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <small class="fw-bold text-muted">
+                                        <i class="bi bi-table me-1"></i>Select Spreadsheet Sheets:
+                                    </small>
+                                    <div>
+                                        <button class="btn btn-sm btn-link p-0 me-2" @onclick="SelectAllSheets" style="font-size: 0.75rem;">
+                                            Select All
+                                        </button>
+                                        <button class="btn btn-sm btn-link p-0" @onclick="DeselectAllSheets" style="font-size: 0.75rem;">
+                                            Deselect All
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2" style="max-height: 120px; overflow-y: auto;">
+                                    @foreach (var sheetName in _availableSheetNames)
+                                    {
+                                        <label class="form-check-label d-flex align-items-center" style="cursor: pointer; font-size: 0.8rem;">
+                                            <input type="checkbox" 
+                                                   class="form-check-input me-1" 
+                                                   checked="@_selectedSheetNames.Contains(sheetName)"
+                                                   @onchange="@((ChangeEventArgs e) => ToggleSheetSelection(sheetName, (bool)(e.Value ?? false)))" />
+                                            <span>@sheetName</span>
+                                        </label>
+                                    }
+                                </div>
+                                @if (_selectedSheetNames.Any())
+                                {
+                                    <small class="text-muted d-block mt-2">
+                                        <i class="bi bi-check-circle me-1"></i>
+                                        @_selectedSheetNames.Count of @_availableSheetNames.Count sheet(s) selected
+                                    </small>
+                                }
+                                else
+                                {
+                                    <small class="text-warning d-block mt-2">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>
+                                        No sheets selected. All sheets will be included.
+                                    </small>
+                                }
+                            </div>
+                        }
+                    </div>
+                    
+                    @* Persistent Uploaded Documents List - Always visible when documents are uploaded *@
+                    @if (_currentConversationId.HasValue)
+                    {
+                        // Always get the latest conversation data
+                        var currentConv = _conversations.FirstOrDefault(c => c.Id == _currentConversationId.Value);
+                        
+                        // Check if conversation has uploaded documents (check both UploadedDocumentIds and OpenAiFileIds as fallback)
+                        var hasUploadedDocs = currentConv != null && 
+                                             !string.IsNullOrEmpty(currentConv.OpenAiThreadId) && 
+                                             !string.IsNullOrEmpty(currentConv.OpenAiAssistantId) &&
+                                             (!string.IsNullOrEmpty(currentConv.UploadedDocumentIds) || !string.IsNullOrEmpty(currentConv.OpenAiFileIds));
+                        
+                        if (hasUploadedDocs && currentConv != null)
+                        {
+                            // Try to get uploaded document IDs, fallback to file IDs count
+                            var uploadedDocIds = !string.IsNullOrEmpty(currentConv.UploadedDocumentIds)
+                                ? System.Text.Json.JsonSerializer.Deserialize<List<int>>(currentConv.UploadedDocumentIds) ?? new List<int>()
+                                : new List<int>();
+                            
+                            // If no document IDs but we have file IDs, try to match by DocumentId
+                            if (!uploadedDocIds.Any() && currentConv.DocumentId.HasValue)
+                            {
+                                uploadedDocIds.Add(currentConv.DocumentId.Value);
+                            }
+                            
+                            var uploadedDocs = _availableDocuments.Where(d => uploadedDocIds.Contains(d.Id)).ToList();
+                            
+                            // Show the list if we have documents or if we have file IDs (indicating documents are uploaded)
+                            var fileIds = !string.IsNullOrEmpty(currentConv.OpenAiFileIds)
+                                ? System.Text.Json.JsonSerializer.Deserialize<List<string>>(currentConv.OpenAiFileIds) ?? new List<string>()
+                                : new List<string>();
+                            
+                            @if (uploadedDocs.Any() || fileIds.Any())
+                            {
+                                <div class="border-bottom bg-light p-3" style="flex: 0 0 auto; z-index: 5;">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <h6 class="mb-0">
+                                            <i class="bi bi-cloud-check-fill text-success me-2"></i>
+                                            Documents in OpenAI Memory
+                                        </h6>
+                                        <span class="badge bg-success">@(uploadedDocs.Any() ? uploadedDocs.Count : fileIds.Count)</span>
+                                    </div>
+                                    @if (uploadedDocs.Any())
+                                    {
+                                        <div class="d-flex flex-wrap gap-2">
+                                            @foreach (var doc in uploadedDocs)
+                                            {
+                                                <span class="badge bg-info d-flex align-items-center" style="font-size: 0.875rem; padding: 6px 12px;">
+                                                    <i class="bi bi-file-earmark me-1"></i>
+                                                    @(doc.Title ?? doc.FileName)
+                                                    <i class="bi bi-check-circle-fill text-success ms-2" title="Uploaded to OpenAI"></i>
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                    else if (fileIds.Any())
+                                    {
+                                        <div class="text-muted">
+                                            <i class="bi bi-info-circle me-1"></i>
+                                            @fileIds.Count document(s) uploaded to OpenAI
+                                        </div>
+                                    }
+                                    <small class="text-muted d-block mt-2">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        These documents are available for questions. Thread: <code style="font-size: 0.75rem;">@currentConv.OpenAiThreadId</code>
+                                        @if (!string.IsNullOrEmpty(currentConv.OpenAiAssistantId))
+                                        {
+                                            <span class="ms-2">Assistant: <code style="font-size: 0.75rem;">@currentConv.OpenAiAssistantId.Substring(0, Math.Min(8, currentConv.OpenAiAssistantId.Length))...</code></span>
+                                        }
+                                    </small>
+                                </div>
+                            }
+                        }
+                    }
+                    
+                    @* Messages Area - Simple chat view *@
+                    <div class="messages-container" @ref="_messagesContainer" style="flex: 1 1 0; min-height: 0; max-height: 100%; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;">
+                        @* Chat Messages View *@
+                        @if (!_messages.Any())
+                        {
+                            <div class="empty-state">
+                                <i class="bi bi-chat-dots text-muted" style="font-size: 64px; opacity: 0.5; margin-bottom: 16px;"></i>
+                                <h6 class="text-muted">Start a conversation</h6>
+                                <p class="text-muted mt-2">
+                                    Type a message below or click a saved question to begin chatting with your documents.
+                                </p>
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var message in _messages)
+                            {
+                                <div class="message-container">
+                                    <div class="message-header">
+                                        @if (message.Role == "user")
+                                        {
+                                            <span><i class="bi bi-person me-1" style="font-size: 14px;"></i> You</span>
+                                        }
+                                        else
+                                        {
+                                            <span><i class="bi bi-robot me-1" style="font-size: 14px;"></i> Assistant</span>
+                                        }
+                                        <span style="margin-left: 8px;">@message.CreatedAt.ToString("HH:mm")</span>
+                                    </div>
+                                    <div class="message-bubble @(message.Role == "user" ? "message-user" : "message-assistant")">
+                                        @if (message.Role == "assistant")
+                                        {
+                                            <div class="markdown-content">@((MarkupString)RenderMarkdown(message.Content))</div>
+                                        }
+                                        else
+                                        {
+                                            <div style="white-space: pre-wrap;">@message.Content</div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                        
+                        @if (_isLoading)
+                        {
+                            <div class="message-container">
+                                <div class="message-header">
+                                    <span><i class="bi bi-robot me-1" style="font-size: 14px;"></i> Assistant</span>
+                                </div>
+                                <div class="message-bubble message-assistant">
+                                    <div class="d-flex align-items-center">
+                                        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                                        <span class="text-muted">Thinking...</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        <div id="messages-end"></div>
+                    </div>
+                    
+                    @* Input Area - Fixed at bottom *@
+                    @if (_currentConversationId.HasValue)
+                    {
+                        <div class="chat-input-area" id="chat-input-container" style="flex: 0 0 auto; box-sizing: border-box; background: white; border-top: 1px solid #dee2e6; z-index: 10;">
+                            <div style="position: relative; width: 100%; box-sizing: border-box;">
+                                <textarea @ref="_messageTextarea"
+                                         id="chat-message-textarea"
+                                         placeholder="Type your message... (Press Enter to send, Shift+Enter for new line)"
+                                         rows="3"
+                                         disabled="@_isLoading"
+                                         @bind="_messageText"
+                                         @bind:event="oninput"
+                                         @onkeydown="@HandleKeyDown"
+                                         style="width: 100%; max-width: 100%; padding: 12px 45px 12px 12px; border: 1px solid #dee2e6; border-radius: 4px; outline: none; resize: vertical; min-height: 70px; max-height: 200px; font-family: inherit; font-size: 0.875rem; box-sizing: border-box;"
+                                         class="form-control"></textarea>
+                                <div style="position: absolute; right: 8px; bottom: 8px;">
+                                    <button class="btn btn-primary btn-sm" 
+                                            disabled="@(_isLoading || string.IsNullOrWhiteSpace(_messageText))"
+                                            @onclick="SendMessage">
+                                        <i class="bi bi-send"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center justify-content-between mt-2">
+                                <div style="flex: 1;">
+                                    @* Quick Question Buttons *@
+                                    @if (_filteredQuestions.Any() && _filteredQuestions.Count <= 5)
+                                    {
+                                        <div class="d-flex gap-1 flex-wrap">
+                                            @foreach (var question in _filteredQuestions.Take(5))
+                                            {
+                                                <button class="btn btn-sm btn-outline-secondary" 
+                                                        @onclick="() => AskQuickQuestion(question.Id)"
+                                                        disabled="@_isLoading"
+                                                        title="@question.QuestionText"
+                                                        style="font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;">
+                                                    <i class="bi bi-lightning-charge me-1"></i>
+                                                    @(question.QuestionText.Length > 30 ? question.QuestionText.Substring(0, 30) + "..." : question.QuestionText)
+                                                </button>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                                <div class="d-flex align-items-center gap-3">
+                                    <small class="text-muted">
+                                        @_messageText.Length characters
+                                    </small>
+                                    <small class="text-muted">
+                                        Enter to send • Shift+Enter for new line
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="chat-input-area" style="flex: 0 0 auto; box-sizing: border-box; background: white; border-top: 1px solid #dee2e6; z-index: 10; padding: 16px;">
+                            <div class="text-center text-muted">
+                                <p class="mb-0">Please load or create a conversation to start chatting</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+}
+
+<!-- Model Selector Modal -->
+<div class="modal fade" id="modelSelectorModal" tabindex="-1" aria-labelledby="modelSelectorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modelSelectorModalLabel">Select ChatGPT Model</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-3">Choose a model for this organization. This preference will be saved and used for all new conversations.</p>
+                <div class="mb-3">
+                    <label for="modelSelect" class="form-label small">Model</label>
+                    <select class="form-select" id="modelSelect" @bind="_selectedModel" disabled="@_isLoading">
+                        <option value="">Use Default (@_defaultModelDisplay)</option>
+                        @foreach (var model in _availableModels)
+                        {
+                            <option value="@model">@model</option>
+                        }
+                    </select>
+                    <small class="text-muted" style="font-size: 0.75rem;">Tenant-level preference</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" @onclick="SaveModelSelection" disabled="@_isLoading">
+                    @if (_isLoading)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    }
+                    Save
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool _hasApiKey = false;
+    private bool _isMasterAdmin = false;
+    private string? _preferredModel;
+    private string? _selectedModel;
+    private List<string> _availableModels = new();
+    private bool _isLoadingModels = false;
+    private bool _showModelSelector = false;
+    private string _defaultModelDisplay = "Default";
+    private List<ChatGptConversation> _conversations = new();
+    private int? _currentConversationId;
+    private List<ChatGptMessage> _messages = new();
+    private string _messageText = string.Empty;
+    private bool _isLoading = false;
+    private bool _isUploadingDocument = false;
+    private string _uploadProgress = string.Empty;
+    private int _uploadProgressPercent = 0;
+    private ElementReference _messagesContainer;
+    private ElementReference _messageTextarea;
+    private List<ChatGptPrompt> _availablePrompts = new();
+    private int? _selectedPromptId;
+    private int? _currentPromptIdForConversation; // Track which prompt is active for current conversation
+    private List<Document> _availableDocuments = new();
+    private int? _selectedDocumentId;
+    private int? _conversationDocumentId; // Track which document is associated with the current conversation
+    private List<RagGroup> _availableRagGroups = new();
+    private int? _selectedRagGroupId;
+    private bool _ragEnabled = false;
+    private List<string> _availableSheetNames = new();
+    private HashSet<string> _selectedSheetNames = new();
+    private bool _isLoadingSheets = false;
+    private bool _showSheetSelection = false;
+    private SubscriptionLimitations? _conversationLimitations;
+    private bool _subscriptionsEnabled = false;
+    private int _currentConversationCount = 0;
+    private int? _maxConversations;
+    
+    // Questions management
+    private List<ChatGptQuestionGroup> _questionGroups = new();
+    private List<ChatGptQuestion> _allQuestions = new();
+    private string _questionFilter = string.Empty;
+    private int? _selectedQuestionGroupFilter;
+    
+    // Removed batch processing - using simple chat approach
+    
+    // Removed view mode - always use simple chat view
+
+    private bool _featureDisabled = false;
+    private string? _featureError = null;
+    
+    // Mobile sidebar state
+    private bool _sidebarVisible = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Check if ChatGpt feature is enabled
+        var isEnabled = await FeatureFlagService.IsEnabledAsync("ChatGpt_Enabled");
+        if (!isEnabled)
+        {
+            _featureDisabled = true;
+            _featureError = "ChatGPT feature has been disabled";
+            return;
+        }
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        if (authState.User?.Identity?.IsAuthenticated == true)
+        {
+            var userId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var tenantId = TenantService.GetCurrentTenantId();
+            
+            // Check if user is MasterAdmin
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var user = await UserManager.FindByIdAsync(userId);
+                _isMasterAdmin = user?.IsMasterAdmin ?? false;
+            }
+            
+            if (!string.IsNullOrEmpty(userId) && tenantId != null)
+            {
+                try
+                {
+                    // All service methods now handle DbSync internally
+                    var apiKey = await ChatGptService.GetDecryptedApiKeyAsync(userId, tenantId);
+                    _hasApiKey = true;
+                    _preferredModel = await ChatGptService.GetPreferredModelAsync(tenantId);
+                    _selectedModel = _preferredModel;
+                    
+                    // Get default model for display
+                    var defaultModel = await ChatGptService.GetPreferredModelAsync(null);
+                    _defaultModelDisplay = defaultModel ?? "gpt-3.5-turbo";
+                    
+                    // Load available models (try from API, fallback to default)
+                    await LoadAvailableModelsAsync(apiKey);
+                    
+                    // Load prompts (only Chat type for chat page)
+                    _availablePrompts = await PromptService.GetAllPromptsAsync(tenantId, PromptType.Chat);
+                    
+                    // Load conversations
+                    _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                    
+                    // Load documents
+                    _availableDocuments = await DocumentService.GetAllDocumentsAsync(userId, tenantId.Value);
+                    
+                    // Load RAG groups if feature is enabled
+                    _ragEnabled = await FeatureFlagService.IsEnabledAsync("RAG_Enabled");
+                    if (_ragEnabled)
+                    {
+                        _availableRagGroups = await RagService.GetRagGroupsAsync(userId, tenantId.Value);
+                    }
+                    
+                    // Load questions and groups
+                    _questionGroups = await QuestionService.GetAllGroupsAsync(tenantId);
+                    _allQuestions = await QuestionService.GetAllQuestionsAsync(tenantId);
+                    
+                    // Load groups for questions (they should be included, but ensure they're loaded)
+                    foreach (var question in _allQuestions)
+                    {
+                        if (question.GroupId.HasValue && question.Group == null)
+                        {
+                            question.Group = _questionGroups.FirstOrDefault(g => g.Id == question.GroupId.Value);
+                        }
+                    }
+                    
+                    // Load subscription limitations
+                    _subscriptionsEnabled = await FeatureFlagService.IsEnabledAsync("Subscriptions");
+                    if (_subscriptionsEnabled)
+                    {
+                        _conversationLimitations = await LimitationService.GetTenantLimitationsAsync(tenantId);
+                        _currentConversationCount = await LimitationService.GetCurrentCountAsync(tenantId, LimitationType.Conversations);
+                        _maxConversations = _conversationLimitations?.MaxConversations;
+                    }
+                    
+                    // Check for documentId in query string
+                    var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+                    if (Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query).TryGetValue("documentId", out var docIdValue))
+                    {
+                        if (int.TryParse(docIdValue.FirstOrDefault(), out var docId))
+                        {
+                            _selectedDocumentId = docId;
+                            _conversationDocumentId = docId; // Set this so it's tracked for the conversation
+                        }
+                    }
+                }
+                catch
+                {
+                    _hasApiKey = false;
+                }
+            }
+        }
+    }
+
+    private Microsoft.JSInterop.DotNetObjectReference<Chat>? _dotNetRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _featureDisabled)
+        {
+            await Task.Delay(100); // Small delay to show message
+            Navigation.NavigateTo("/?error=" + Uri.EscapeDataString(_featureError ?? "Feature disabled"));
+            return;
+        }
+        
+        if (firstRender)
+        {
+            try
+            {
+                _dotNetRef = Microsoft.JSInterop.DotNetObjectReference.Create(this);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating DotNetObjectReference: {ex.Message}");
+            }
+        }
+        
+        // Always try to setup the handler (in case textarea was recreated)
+        if (_dotNetRef != null)
+        {
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("setupChatEnterKey", _dotNetRef);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error setting up Enter key handler: {ex.Message}");
+            }
+        }
+        
+        // Scroll to bottom after messages update
+        await ScrollToBottom();
+        
+        // Focus textarea on first render if not loading
+        if (firstRender && !_isLoading)
+        {
+            await FocusTextarea();
+        }
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.ShiftKey && !_isLoading && !string.IsNullOrWhiteSpace(_messageText))
+        {
+            await SendMessage();
+        }
+    }
+    
+    // Removed HandleBatchQuestionKeyDown - no longer needed
+
+    [Microsoft.JSInterop.JSInvokable]
+    public async Task HandleEnterKey()
+    {
+        if (!_isLoading && !string.IsNullOrWhiteSpace(_messageText))
+        {
+            await SendMessage();
+        }
+    }
+
+    private async Task ScrollToBottom()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("eval", @"
+                (function() {
+                    var container = document.querySelector('.messages-container');
+                    if (container) {
+                        container.scrollTo({
+                            top: container.scrollHeight,
+                            behavior: 'smooth'
+                        });
+                    }
+                })()
+            ");
+        }
+        catch { }
+    }
+    
+    private async Task FocusTextarea()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("eval", @"
+                (function() {
+                    var textarea = document.getElementById('chat-message-textarea');
+                    if (textarea) {
+                        setTimeout(function() {
+                            textarea.focus();
+                        }, 100);
+                    }
+                })()
+            ");
+        }
+        catch { }
+    }
+
+    private string GetConversationItemStyle(int conversationId)
+    {
+        var fontWeight = conversationId == _currentConversationId ? "600" : "400";
+        return $"font-weight: {fontWeight}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;";
+    }
+
+    private string GetRelativeTime(DateTime dateTime)
+    {
+        var timeSpan = DateTime.UtcNow - dateTime;
+        
+        if (timeSpan.TotalMinutes < 1)
+            return "Just now";
+        if (timeSpan.TotalMinutes < 60)
+            return $"{(int)timeSpan.TotalMinutes}m ago";
+        if (timeSpan.TotalHours < 24)
+            return $"{(int)timeSpan.TotalHours}h ago";
+        if (timeSpan.TotalDays < 7)
+            return $"{(int)timeSpan.TotalDays}d ago";
+        
+        return dateTime.ToString("MMM d, yyyy");
+    }
+
+    private string GetCurrentConversationTitle()
+    {
+        var conv = _conversations.FirstOrDefault(c => c.Id == _currentConversationId);
+        return conv?.Title ?? "Conversation";
+    }
+
+    private async Task ClearCurrentConversation()
+    {
+        if (!_currentConversationId.HasValue)
+        {
+            return;
+        }
+
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var tenantId = TenantService.GetCurrentTenantId();
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                await NotificationService.ShowErrorAsync("You must be logged in to clear conversations.");
+                return;
+            }
+
+            // Confirm before deleting
+            var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to permanently delete all messages in this conversation? This action cannot be undone.");
+            if (!confirmed)
+            {
+                return;
+            }
+
+            // Delete all messages from the database
+            var deleted = await ChatGptService.DeleteConversationMessagesAsync(_currentConversationId.Value, userId, tenantId);
+            
+            if (deleted)
+            {
+                // Reload messages (should now be empty)
+                _messages = await ChatGptService.GetConversationMessagesAsync(_currentConversationId.Value);
+                
+                // Reload conversations list to refresh counts
+                await LoadConversations();
+                
+                StateHasChanged();
+                
+                await NotificationService.ShowSuccessAsync("Conversation cleared successfully.");
+            }
+            else
+            {
+                await NotificationService.ShowErrorAsync("Failed to clear conversation. Please try again.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error clearing conversation {ConversationId}", _currentConversationId.Value);
+            await NotificationService.ShowErrorAsync("An error occurred while clearing the conversation.");
+        }
+    }
+
+    private async Task ExportConversation()
+    {
+        if (!_currentConversationId.HasValue)
+        {
+            return;
+        }
+
+        try
+        {
+            var exportUrl = $"/api/conversations/{_currentConversationId.Value}/export";
+            await JSRuntime.InvokeVoidAsync("window.open", exportUrl, "_blank");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Error exporting conversation {ConversationId}", _currentConversationId.Value);
+            await NotificationService.ShowErrorAsync("Failed to export conversation. Please try again.");
+        }
+    }
+    
+    private async Task CreateNewConversation()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var tenantId = TenantService.GetCurrentTenantId();
+        
+        if (!string.IsNullOrEmpty(userId) && tenantId != null)
+        {
+            var conversation = await ChatGptService.CreateConversationAsync(userId, tenantId, "New Conversation", _preferredModel, _selectedPromptId, null, _selectedRagGroupId);
+            _currentConversationId = conversation.Id;
+            _messages = new();
+            // Keep prompt selection for new conversation
+            _currentPromptIdForConversation = _selectedPromptId;
+            _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+            
+            // Close sidebar on mobile when new conversation is created
+            _sidebarVisible = false;
+            
+            // Refresh limitation counter
+            if (_subscriptionsEnabled)
+            {
+                _currentConversationCount = await LimitationService.GetCurrentCountAsync(tenantId, LimitationType.Conversations);
+            }
+            
+            StateHasChanged();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _dotNetRef?.Dispose();
+        await Task.CompletedTask;
+    }
+
+    private async Task LoadConversations()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var tenantId = TenantService.GetCurrentTenantId();
+        
+        if (!string.IsNullOrEmpty(userId))
+        {
+            _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadConversation(int conversationId)
+    {
+        _currentConversationId = conversationId;
+        _messages = await ChatGptService.GetConversationMessagesAsync(conversationId);
+        
+        // Close sidebar on mobile when conversation is loaded
+        _sidebarVisible = false;
+        
+        // Simple chat - no batch processing needed
+        
+        // Load the prompt and document that were used for this conversation
+        var conversation = _conversations.FirstOrDefault(c => c.Id == conversationId);
+        if (conversation != null)
+        {
+            if (conversation.PromptId.HasValue)
+            {
+                // Verify the prompt still exists and is available
+                var prompt = _availablePrompts.FirstOrDefault(p => p.Id == conversation.PromptId.Value);
+                if (prompt != null)
+                {
+                    _selectedPromptId = conversation.PromptId.Value;
+                }
+                else
+                {
+                    _selectedPromptId = null;
+                }
+            }
+            else
+            {
+                _selectedPromptId = null;
+            }
+            
+            // Load the document associated with this conversation
+            if (conversation.DocumentId.HasValue)
+            {
+                _selectedDocumentId = conversation.DocumentId.Value;
+                _conversationDocumentId = conversation.DocumentId.Value;
+                
+                // Load sheet names and restore selection
+                var selectedDoc = _availableDocuments.FirstOrDefault(d => d.Id == conversation.DocumentId.Value);
+                if (selectedDoc != null)
+                {
+                    await LoadSheetNamesForDocument(selectedDoc);
+                }
+            }
+            else
+            {
+                _selectedDocumentId = null;
+                _conversationDocumentId = null;
+                _showSheetSelection = false;
+                _availableSheetNames.Clear();
+                _selectedSheetNames.Clear();
+            }
+            
+            // Load the RAG group associated with this conversation
+            if (conversation.RagGroupId.HasValue)
+            {
+                // Verify the RAG group still exists and is available
+                var ragGroup = _availableRagGroups.FirstOrDefault(r => r.Id == conversation.RagGroupId.Value);
+                if (ragGroup != null)
+                {
+                    _selectedRagGroupId = conversation.RagGroupId.Value;
+                }
+                else
+                {
+                    _selectedRagGroupId = null;
+                }
+            }
+            else
+            {
+                _selectedRagGroupId = null;
+            }
+            
+            // Reload conversations to ensure we have the latest data including uploaded document IDs
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var tenantId = TenantService.GetCurrentTenantId();
+            if (!string.IsNullOrEmpty(userId))
+            {
+                _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+            }
+        }
+        else
+        {
+            _selectedPromptId = null;
+            _selectedDocumentId = null;
+            _conversationDocumentId = null;
+            _selectedRagGroupId = null;
+        }
+        
+        _currentPromptIdForConversation = _selectedPromptId;
+        StateHasChanged();
+        await ScrollToBottom();
+    }
+
+    private async Task DeleteConversation(int conversationId)
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var tenantId = TenantService.GetCurrentTenantId();
+
+        if (string.IsNullOrEmpty(userId) || tenantId == null)
+        {
+            await NotificationService.ShowErrorAsync("Unable to identify user or organization.");
+            return;
+        }
+
+        // Show confirmation using JavaScript confirm
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", 
+            $"Are you sure you want to delete this conversation? This action cannot be undone.");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        try
+        {
+            var deleted = await ChatGptService.DeleteConversationAsync(conversationId, userId, tenantId);
+            
+            if (deleted)
+            {
+                // Simple chat - no batch results to clean up
+                
+                // If we deleted the current conversation, clear it
+                if (_currentConversationId == conversationId)
+                {
+                    _currentConversationId = null;
+                    _messages.Clear();
+                }
+                
+                // Reload conversations list
+                _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                
+                // Refresh limitation counter
+                if (_subscriptionsEnabled)
+                {
+                    _currentConversationCount = await LimitationService.GetCurrentCountAsync(tenantId, LimitationType.Conversations);
+                }
+                
+                await NotificationService.ShowSuccessAsync("Conversation deleted successfully.");
+                StateHasChanged();
+            }
+            else
+            {
+                await NotificationService.ShowErrorAsync("Failed to delete conversation. It may have already been deleted.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await NotificationService.ShowErrorAsync($"Error deleting conversation: {ex.Message}");
+        }
+    }
+    
+    private void OnPromptChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var promptId))
+        {
+            _selectedPromptId = promptId;
+        }
+        else
+        {
+            _selectedPromptId = null;
+        }
+        // Update the current prompt for future messages (don't clear conversation)
+        _currentPromptIdForConversation = _selectedPromptId;
+        StateHasChanged();
+    }
+    
+    private async Task LoadAvailableModelsAsync(string apiKey)
+    {
+        _isLoadingModels = true;
+        try
+        {
+            _availableModels = await ChatGptService.GetAvailableModelsAsync(apiKey);
+            // If no models returned, use default list
+            if (!_availableModels.Any())
+            {
+                _availableModels = new List<string>
+                {
+                    "gpt-4o-2024-11-20",
+                    "gpt-4o-mini-2024-11-20",
+                    "gpt-4-turbo-2024-04-09",
+                    "gpt-4-0125-preview",
+                    "gpt-4",
+                    "gpt-3.5-turbo-0125",
+                    "gpt-3.5-turbo-16k",
+                    "gpt-3.5-turbo"
+                };
+            }
+        }
+        catch (Exception ex)
+        {
+            // Fallback to default models on error
+            _availableModels = new List<string>
+            {
+                "gpt-4o-2024-11-20",
+                "gpt-4o-mini-2024-11-20",
+                "gpt-4-turbo-2024-04-09",
+                "gpt-4-0125-preview",
+                "gpt-4",
+                "gpt-3.5-turbo-0125",
+                "gpt-3.5-turbo-16k",
+                "gpt-3.5-turbo"
+            };
+            Logger.LogWarning(ex, "Failed to load available models from API, using default list");
+        }
+        finally
+        {
+            _isLoadingModels = false;
+        }
+    }
+    
+    private async Task OpenModelSelector()
+    {
+        var tenantId = TenantService.GetCurrentTenantId();
+        if (!tenantId.HasValue)
+        {
+            await NotificationService.ShowWarningAsync("Please select an organization to change model preference.");
+            return;
+        }
+        
+        // Set current model as selected
+        _selectedModel = _preferredModel;
+        _showModelSelector = true;
+        StateHasChanged();
+        
+        // Show modal using JavaScript
+        await JSRuntime.InvokeVoidAsync("eval", "new bootstrap.Modal(document.getElementById('modelSelectorModal')).show()");
+    }
+    
+    private async Task SaveModelSelection()
+    {
+        var tenantId = TenantService.GetCurrentTenantId();
+        if (!tenantId.HasValue)
+        {
+            await NotificationService.ShowWarningAsync("Please select an organization to save model preference.");
+            return;
+        }
+        
+        _isLoading = true;
+        try
+        {
+            await ChatGptService.SaveTenantPreferredModelAsync(tenantId.Value, _selectedModel);
+            _preferredModel = await ChatGptService.GetPreferredModelAsync(tenantId);
+            await NotificationService.ShowSuccessAsync($"Model preference saved. Using: {(_preferredModel ?? "Default")}");
+            
+            // Close modal
+            await JSRuntime.InvokeVoidAsync("eval", "bootstrap.Modal.getInstance(document.getElementById('modelSelectorModal'))?.hide()");
+            _showModelSelector = false;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await NotificationService.ShowErrorAsync($"Error saving model preference: {ex.Message}");
+            Logger.LogError(ex, "Error saving tenant preferred model");
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+    
+
+    private async Task OnRagGroupChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var ragGroupId) && ragGroupId > 0)
+        {
+            _selectedRagGroupId = ragGroupId;
+        }
+        else
+        {
+            _selectedRagGroupId = null;
+        }
+        
+        // If there's an active conversation, update it with the new RAG group
+        if (_currentConversationId.HasValue)
+        {
+            await ChatGptService.UpdateConversationRagGroupAsync(_currentConversationId.Value, _selectedRagGroupId);
+        }
+        
+        StateHasChanged();
+    }
+
+    private async Task ClearSelectedRagGroup()
+    {
+        _selectedRagGroupId = null;
+        
+        // If there's an active conversation, update it to remove the RAG group
+        if (_currentConversationId.HasValue)
+        {
+            await ChatGptService.UpdateConversationRagGroupAsync(_currentConversationId.Value, null);
+        }
+        
+        StateHasChanged();
+    }
+
+    private async Task OnDocumentChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var documentId))
+        {
+            _selectedDocumentId = documentId;
+            
+            // Check if this is an Excel file and load sheet names
+            var selectedDoc = _availableDocuments.FirstOrDefault(d => d.Id == documentId);
+            if (selectedDoc != null)
+            {
+                await LoadSheetNamesForDocument(selectedDoc);
+            }
+            
+            // If there's an active conversation, update it with the new document
+            if (_currentConversationId.HasValue)
+            {
+                var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+                var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                var tenantId = TenantService.GetCurrentTenantId();
+                
+                if (!string.IsNullOrEmpty(userId) && tenantId != null)
+                {
+                    var selectedSheets = _selectedSheetNames.Any() ? _selectedSheetNames.ToList() : null;
+                    await ChatGptService.UpdateConversationDocumentAsync(_currentConversationId.Value, documentId, selectedSheets);
+                    _conversationDocumentId = documentId;
+                    // Reload conversations to get updated data
+                    _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                }
+            }
+        }
+        else
+        {
+            _selectedDocumentId = null;
+            _showSheetSelection = false;
+            _availableSheetNames.Clear();
+            _selectedSheetNames.Clear();
+            
+            // Clear document from conversation if one exists
+            if (_currentConversationId.HasValue)
+            {
+                var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+                var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                var tenantId = TenantService.GetCurrentTenantId();
+                
+                if (!string.IsNullOrEmpty(userId) && tenantId != null)
+                {
+                    await ChatGptService.UpdateConversationDocumentAsync(_currentConversationId.Value, null, null);
+                    _conversationDocumentId = null;
+                    // Reload conversations to get updated data
+                    _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                }
+            }
+        }
+        StateHasChanged();
+    }
+
+    private async Task LoadSheetNamesForDocument(Document document)
+    {
+        var contentType = document.ContentType?.ToLower() ?? "";
+        var isExcel = contentType.Contains("spreadsheet") || contentType.Contains("excel") || 
+                      document.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) ||
+                      document.FileName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase);
+        
+        if (isExcel)
+        {
+            _isLoadingSheets = true;
+            StateHasChanged();
+            
+            try
+            {
+                var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+                var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                var tenantId = TenantService.GetCurrentTenantId();
+                
+                if (!string.IsNullOrEmpty(userId) && tenantId != null)
+                {
+                    _availableSheetNames = await DocumentService.GetSheetNamesAsync(document.Id, userId, tenantId.Value);
+                    _showSheetSelection = _availableSheetNames.Any();
+                    
+                    // If we have a conversation with saved sheet selection, restore it
+                    if (_currentConversationId.HasValue)
+                    {
+                        var conversation = _conversations.FirstOrDefault(c => c.Id == _currentConversationId.Value);
+                        if (conversation != null && !string.IsNullOrEmpty(conversation.SelectedSheetNames))
+                        {
+                            try
+                            {
+                                var savedSheets = System.Text.Json.JsonSerializer.Deserialize<List<string>>(conversation.SelectedSheetNames);
+                                if (savedSheets != null)
+                                {
+                                    _selectedSheetNames = new HashSet<string>(savedSheets.Where(s => _availableSheetNames.Contains(s)));
+                                }
+                            }
+                            catch
+                            {
+                                // If deserialization fails, select all sheets
+                                _selectedSheetNames = new HashSet<string>(_availableSheetNames);
+                            }
+                        }
+                        else
+                        {
+                            // No saved selection, select all by default
+                            _selectedSheetNames = new HashSet<string>(_availableSheetNames);
+                        }
+                    }
+                    else
+                    {
+                        // No conversation yet, select all by default
+                        _selectedSheetNames = new HashSet<string>(_availableSheetNames);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                await NotificationService.ShowErrorAsync($"Error loading sheet names: {ex.Message}");
+                _showSheetSelection = false;
+            }
+            finally
+            {
+                _isLoadingSheets = false;
+            }
+        }
+        else
+        {
+            _showSheetSelection = false;
+            _availableSheetNames.Clear();
+            _selectedSheetNames.Clear();
+        }
+    }
+
+    private void ToggleSheetSelection(string sheetName, bool isSelected)
+    {
+        if (isSelected)
+        {
+            _selectedSheetNames.Add(sheetName);
+        }
+        else
+        {
+            _selectedSheetNames.Remove(sheetName);
+        }
+        
+        // Update conversation if one exists
+        if (_currentConversationId.HasValue)
+        {
+            _ = UpdateSheetSelectionInConversation();
+        }
+        
+        StateHasChanged();
+    }
+
+    private async Task UpdateSheetSelectionInConversation()
+    {
+        if (!_currentConversationId.HasValue) return;
+        
+        try
+        {
+            var selectedSheets = _selectedSheetNames.Any() ? _selectedSheetNames.ToList() : null;
+            await ChatGptService.UpdateConversationSheetSelectionAsync(_currentConversationId.Value, selectedSheets);
+        }
+        catch (Exception ex)
+        {
+            await NotificationService.ShowErrorAsync($"Error updating sheet selection: {ex.Message}");
+        }
+    }
+
+    private void SelectAllSheets()
+    {
+        _selectedSheetNames = new HashSet<string>(_availableSheetNames);
+        if (_currentConversationId.HasValue)
+        {
+            _ = UpdateSheetSelectionInConversation();
+        }
+        StateHasChanged();
+    }
+
+    private void DeselectAllSheets()
+    {
+        _selectedSheetNames.Clear();
+        if (_currentConversationId.HasValue)
+        {
+            _ = UpdateSheetSelectionInConversation();
+        }
+        StateHasChanged();
+    }
+
+    private async Task UploadDocumentToOpenAI()
+    {
+        if (!_selectedDocumentId.HasValue || _isUploadingDocument)
+            return;
+
+            _isUploadingDocument = true;
+            _uploadProgress = "Starting upload...";
+            StateHasChanged();
+
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var tenantId = TenantService.GetCurrentTenantId();
+
+            if (string.IsNullOrEmpty(userId) || tenantId == null)
+            {
+                await NotificationService.ShowErrorAsync("Unable to identify user or organization.");
+                return;
+            }
+
+            var selectedDoc = _availableDocuments.FirstOrDefault(d => d.Id == _selectedDocumentId.Value);
+            if (selectedDoc == null)
+            {
+                await NotificationService.ShowErrorAsync("Document not found.");
+                return;
+            }
+
+            // Get selected sheets if it's an Excel file
+            List<string>? selectedSheets = null;
+            if (_selectedSheetNames.Any())
+            {
+                selectedSheets = _selectedSheetNames.ToList();
+            }
+
+            // Create progress reporter
+            var progress = new Progress<string>(message =>
+            {
+                _uploadProgress = message;
+                
+                // Try to parse percentage from message (e.g., "Processing files... 50%")
+                _uploadProgressPercent = ParseProgressPercentage(message);
+                
+                StateHasChanged();
+            });
+            
+            // Create or update conversation with document
+            ChatGptConversation? conversation = null;
+            if (!_currentConversationId.HasValue)
+            {
+                // Create new conversation with document
+                var title = $"Chat with {selectedDoc.Title ?? selectedDoc.FileName}";
+                _uploadProgress = "Uploading file to OpenAI...";
+                StateHasChanged();
+                conversation = await ChatGptService.CreateConversationAsync(
+                    userId, tenantId, title, _preferredModel, _selectedPromptId, _selectedDocumentId.Value, _selectedRagGroupId, selectedSheets, progress);
+                
+                var newConversationId = conversation.Id;
+                _currentConversationId = newConversationId;
+                _conversationDocumentId = _selectedDocumentId.Value;
+                _messages = new List<ChatGptMessage>();
+                _currentPromptIdForConversation = _selectedPromptId;
+                
+                // Reload conversations to get the updated conversation with thread/file IDs
+                _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                
+                // Get the updated conversation from the reloaded list
+                conversation = _conversations.FirstOrDefault(c => c.Id == newConversationId);
+                
+                // Show detailed success message with thread/file IDs
+                var threadInfo = conversation != null && !string.IsNullOrEmpty(conversation.OpenAiThreadId) 
+                    ? $" Thread ID: {conversation.OpenAiThreadId.Substring(0, Math.Min(8, conversation.OpenAiThreadId.Length))}..." 
+                    : "";
+                
+                if (conversation != null && !string.IsNullOrEmpty(conversation.OpenAiThreadId) && 
+                    !string.IsNullOrEmpty(conversation.OpenAiAssistantId) && !string.IsNullOrEmpty(conversation.OpenAiFileIds))
+                {
+                    // Reload conversations to get updated data
+                    _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                    conversation = _conversations.FirstOrDefault(c => c.Id == newConversationId);
+                    
+                    await NotificationService.ShowSuccessAsync(
+                        $"✅ Document '{selectedDoc.Title ?? selectedDoc.FileName}' uploaded to OpenAI memory and conversation created.{threadInfo} You can now ask questions about this document!");
+                }
+                else
+                {
+                    await NotificationService.ShowWarningAsync(
+                        $"⚠️ Document '{selectedDoc.Title ?? selectedDoc.FileName}' attached to conversation, but OpenAI upload may have failed. Please try again.");
+                }
+            }
+            else
+            {
+                // Update existing conversation with document (adds to existing files, doesn't replace)
+                _uploadProgress = "Uploading file to OpenAI...";
+                StateHasChanged();
+                await ChatGptService.UpdateConversationDocumentAsync(
+                    _currentConversationId.Value, _selectedDocumentId.Value, selectedSheets, progress);
+                _conversationDocumentId = _selectedDocumentId.Value;
+                
+                // Reload to get updated conversation with thread/file IDs
+                _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                conversation = _conversations.FirstOrDefault(c => c.Id == _currentConversationId.Value);
+                
+                var threadInfo = conversation != null && !string.IsNullOrEmpty(conversation.OpenAiThreadId)
+                    ? $" Thread ID: {conversation.OpenAiThreadId.Substring(0, Math.Min(8, conversation.OpenAiThreadId.Length))}..." 
+                    : "";
+                
+                if (conversation != null && !string.IsNullOrEmpty(conversation.OpenAiThreadId) && 
+                    !string.IsNullOrEmpty(conversation.OpenAiAssistantId) && !string.IsNullOrEmpty(conversation.OpenAiFileIds))
+                {
+                    // Reload conversations to get updated data including uploaded document IDs
+                    _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                    conversation = _conversations.FirstOrDefault(c => c.Id == _currentConversationId.Value);
+                    
+                    var uploadedDocIds = !string.IsNullOrEmpty(conversation?.UploadedDocumentIds)
+                        ? System.Text.Json.JsonSerializer.Deserialize<List<int>>(conversation.UploadedDocumentIds) ?? new List<int>()
+                        : new List<int>();
+                    var fileCount = uploadedDocIds.Count;
+                    var fileCountText = fileCount > 1 ? $" ({fileCount} documents total)" : "";
+                    
+                    await NotificationService.ShowSuccessAsync(
+                        $"✅ Document '{selectedDoc.Title ?? selectedDoc.FileName}' uploaded to OpenAI memory and attached to conversation.{fileCountText}{threadInfo} You can now ask questions about your documents!");
+                }
+                else
+                {
+                    await NotificationService.ShowWarningAsync(
+                        $"⚠️ Document '{selectedDoc.Title ?? selectedDoc.FileName}' attached to conversation, but OpenAI upload may have failed. Please try again.");
+                }
+            }
+
+            // Reset dropdown and sheet selection
+            _selectedDocumentId = null;
+            _showSheetSelection = false;
+            _availableSheetNames.Clear();
+            _selectedSheetNames.Clear();
+            
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await NotificationService.ShowErrorAsync($"Error uploading document to OpenAI: {ex.Message}");
+            
+            // If conversation was created but upload failed, we should still show it
+            if (_currentConversationId.HasValue)
+            {
+                // Reload conversations to get current state
+                var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+                var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                var tenantId = TenantService.GetCurrentTenantId();
+                if (!string.IsNullOrEmpty(userId) && tenantId != null)
+                {
+                    _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                }
+            }
+        }
+        finally
+        {
+            _isUploadingDocument = false;
+            _uploadProgress = string.Empty;
+            _uploadProgressPercent = 0;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ClearSelectedDocument()
+    {
+        _selectedDocumentId = null;
+        _showSheetSelection = false;
+        _availableSheetNames.Clear();
+        _selectedSheetNames.Clear();
+        
+        // Clear document from conversation if one exists
+        if (_currentConversationId.HasValue)
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var tenantId = TenantService.GetCurrentTenantId();
+            
+            if (!string.IsNullOrEmpty(userId) && tenantId != null)
+            {
+                await ChatGptService.UpdateConversationDocumentAsync(_currentConversationId.Value, null, null);
+                _conversationDocumentId = null;
+                // Reload conversations to get updated data
+                _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+            }
+        }
+        else
+        {
+            _conversationDocumentId = null;
+        }
+        
+        StateHasChanged();
+    }
+
+    private async Task SendMessage()
+    {
+        if (string.IsNullOrWhiteSpace(_messageText) || _isLoading || _isUploadingDocument) return;
+
+        _isLoading = true;
+        StateHasChanged();
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var tenantId = TenantService.GetCurrentTenantId();
+            
+            if (string.IsNullOrEmpty(userId) || tenantId == null)
+            {
+                await NotificationService.ShowErrorAsync("Unable to identify user or organization. Please log out and log back in.");
+                return;
+            }
+
+            if (!_currentConversationId.HasValue)
+            {
+                var selectedSheets = _selectedSheetNames.Any() ? _selectedSheetNames.ToList() : null;
+                var newConversation = await ChatGptService.CreateConversationAsync(userId, tenantId, "New Conversation", _preferredModel, _selectedPromptId, _selectedDocumentId, _selectedRagGroupId, selectedSheets);
+                _currentConversationId = newConversation.Id;
+                _messages = new List<ChatGptMessage>();
+                // Track the current prompt and document for this new conversation
+                _currentPromptIdForConversation = _selectedPromptId;
+                _conversationDocumentId = _selectedDocumentId;
+                _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+            }
+            else
+            {
+                // Update the conversation's prompt ID if it has changed
+                var currentConversation = _conversations.FirstOrDefault(c => c.Id == _currentConversationId.Value);
+                if (currentConversation != null)
+                {
+                    if (currentConversation.PromptId != _selectedPromptId)
+                    {
+                        await ChatGptService.UpdateConversationPromptAsync(_currentConversationId.Value, _selectedPromptId);
+                    }
+                    
+                    // Check if conversation has uploaded documents via Assistants API
+                    var hasUploadedDocs = !string.IsNullOrEmpty(currentConversation.OpenAiThreadId) && 
+                                         !string.IsNullOrEmpty(currentConversation.OpenAiAssistantId) &&
+                                         !string.IsNullOrEmpty(currentConversation.OpenAiFileIds);
+                    
+                    // Only update document ID if it has changed AND we're not using uploaded documents
+                    // (If we have uploaded documents, don't clear them by setting DocumentId to null)
+                    if (currentConversation.DocumentId != _selectedDocumentId)
+                    {
+                        // Don't clear uploaded documents if we're trying to set DocumentId to null
+                        // but we have uploaded documents via Assistants API
+                        if (!_selectedDocumentId.HasValue && hasUploadedDocs)
+                        {
+                            // Skip updating - we have uploaded documents, don't clear them
+                            Console.WriteLine($"[SendMessage] Skipping document update - conversation has uploaded documents via Assistants API");
+                        }
+                        else
+                        {
+                            var selectedSheets = _selectedSheetNames.Any() ? _selectedSheetNames.ToList() : null;
+                            await ChatGptService.UpdateConversationDocumentAsync(_currentConversationId.Value, _selectedDocumentId, selectedSheets);
+                            _conversationDocumentId = _selectedDocumentId;
+                            // Reload conversations to get updated data
+                            _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                        }
+                    }
+                    // Update sheet selection if it has changed
+                    else if (_selectedDocumentId.HasValue)
+                    {
+                        var selectedSheets = _selectedSheetNames.Any() ? _selectedSheetNames.ToList() : null;
+                        var savedSheets = currentConversation.SelectedSheetNames != null 
+                            ? System.Text.Json.JsonSerializer.Deserialize<List<string>>(currentConversation.SelectedSheetNames) 
+                            : null;
+                        var sheetsChanged = (selectedSheets == null && savedSheets != null && savedSheets.Any()) ||
+                                          (selectedSheets != null && savedSheets == null) ||
+                                          (selectedSheets != null && savedSheets != null && 
+                                           !selectedSheets.SequenceEqual(savedSheets));
+                        if (sheetsChanged)
+                        {
+                            await ChatGptService.UpdateConversationSheetSelectionAsync(_currentConversationId.Value, selectedSheets);
+                            _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                        }
+                    }
+                }
+            }
+
+            // Reload conversations to ensure we have the latest data before checking
+            _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+            
+            // Build conversation history from existing messages
+            var conversationMessages = new List<ChatMessage>();
+            
+            // Check if conversation uses OpenAI Assistants API (has thread, assistant, and file IDs)
+            // If so, skip the old document text embedding - the Assistants API handles documents directly
+            ChatGptConversation? conversationForApi = null;
+            bool useAssistantsApi = false;
+            
+            if (_currentConversationId.HasValue)
+            {
+                conversationForApi = _conversations.FirstOrDefault(c => c.Id == _currentConversationId.Value);
+                useAssistantsApi = conversationForApi != null && 
+                                   !string.IsNullOrEmpty(conversationForApi.OpenAiThreadId) && 
+                                   !string.IsNullOrEmpty(conversationForApi.OpenAiAssistantId) &&
+                                   !string.IsNullOrEmpty(conversationForApi.OpenAiFileIds);
+                
+                // Debug logging
+                if (conversationForApi != null)
+                {
+                    Console.WriteLine($"[SendMessage] Conversation {_currentConversationId.Value}: Thread={conversationForApi.OpenAiThreadId ?? "null"}, Assistant={conversationForApi.OpenAiAssistantId ?? "null"}, Files={conversationForApi.OpenAiFileIds ?? "null"}, UseAssistants={useAssistantsApi}");
+                }
+            }
+            
+            // Only embed document text if NOT using Assistants API (fallback for old conversations)
+            Document? conversationDocument = null;
+            string? documentText = null;
+            bool documentTruncated = false;
+            
+            if (!useAssistantsApi)
+            {
+                int? activeDocumentId = _selectedDocumentId ?? _conversationDocumentId;
+                
+                if (activeDocumentId.HasValue)
+                {
+                    conversationDocument = _availableDocuments.FirstOrDefault(d => d.Id == activeDocumentId.Value);
+                }
+                
+                // Truncate document text if it's too large to avoid token limit errors
+                // Model context limit: 8192 tokens
+                // Rough estimate: 1 token ≈ 4 characters
+                // We'll use 8,000 characters (~2,000 tokens) for document to leave room for:
+                // - System prompt (~500-1000 tokens)
+                // - Conversation history (~2,500 tokens)
+                // - User message (~500 tokens)
+                // - Response buffer (~2,000 tokens)
+                const int maxDocumentChars = 8000;
+                
+                if (conversationDocument != null)
+                {
+                    // Get selected sheets from conversation or current selection
+                    List<string>? selectedSheets = null;
+                    if (_currentConversationId.HasValue)
+                    {
+                        var conversation = _conversations.FirstOrDefault(c => c.Id == _currentConversationId.Value);
+                        if (conversation != null && !string.IsNullOrEmpty(conversation.SelectedSheetNames))
+                        {
+                            try
+                            {
+                                selectedSheets = System.Text.Json.JsonSerializer.Deserialize<List<string>>(conversation.SelectedSheetNames);
+                            }
+                            catch { }
+                        }
+                    }
+                    
+                    // If no saved selection, use current selection
+                    if (selectedSheets == null || !selectedSheets.Any())
+                    {
+                        selectedSheets = _selectedSheetNames.Any() ? _selectedSheetNames.ToList() : null;
+                    }
+                    
+                    // Check if this is an Excel file
+                    var contentType = conversationDocument.ContentType?.ToLower() ?? "";
+                    var isExcel = contentType.Contains("spreadsheet") || contentType.Contains("excel") || 
+                                  conversationDocument.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) ||
+                                  conversationDocument.FileName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase);
+                    
+                    if (isExcel && (selectedSheets != null && selectedSheets.Any()))
+                    {
+                        // Extract text from selected sheets only
+                        using var fileStream = new MemoryStream(conversationDocument.FileContent);
+                        documentText = await DocumentProcessor.ExtractTextFromExcelAsync(fileStream, selectedSheets);
+                    }
+                    else if (!string.IsNullOrWhiteSpace(conversationDocument.ExtractedText))
+                    {
+                        // Use the stored extracted text for non-Excel files or when all sheets are selected
+                        documentText = conversationDocument.ExtractedText;
+                    }
+                    
+                    // Truncate if needed
+                    if (!string.IsNullOrWhiteSpace(documentText) && documentText.Length > maxDocumentChars)
+                    {
+                        // Try to truncate at a word boundary for better readability
+                        var truncated = documentText.Substring(0, maxDocumentChars);
+                        var lastSpace = truncated.LastIndexOfAny(new[] { ' ', '\n', '\r', '\t' });
+                        if (lastSpace > maxDocumentChars * 0.9) // Only use word boundary if it's not too far back
+                        {
+                            truncated = truncated.Substring(0, lastSpace);
+                        }
+                        
+                        documentText = truncated + "\n\n[Document truncated due to size limit. Only the first portion is included.]";
+                        documentTruncated = true;
+                        
+                        // Notify user that document was truncated
+                        await NotificationService.ShowWarningAsync(
+                            $"The document '{conversationDocument.Title ?? conversationDocument.FileName}' is very large and has been truncated to fit within API limits. Only the first portion is included in the conversation.");
+                    }
+                }
+            }
+            
+            // Always add system prompt if one is selected (like CustomGPT - persists throughout conversation)
+            // Use the currently selected prompt (which may have changed)
+            if (_selectedPromptId.HasValue)
+            {
+                var selectedPrompt = _availablePrompts.FirstOrDefault(p => p.Id == _selectedPromptId.Value);
+                if (selectedPrompt != null)
+                {
+                    var promptText = selectedPrompt.PromptText;
+                    
+                    // If document exists and prompt supports {documentText} placeholder, replace it
+                    if (!string.IsNullOrWhiteSpace(documentText) && promptText.Contains("{documentText}"))
+                    {
+                        promptText = promptText.Replace("{documentText}", documentText);
+                    }
+                    else if (!string.IsNullOrWhiteSpace(documentText) && !promptText.Contains("{documentText}"))
+                    {
+                        // If prompt doesn't have placeholder but document exists, append document info to system prompt
+                        var truncationNote = documentTruncated ? "\n\nNote: The document content was truncated due to size limitations. Only the first portion is included." : "";
+                        promptText = $"{promptText}\n\nYou have access to the following document:\n\nDocument: {conversationDocument!.Title ?? conversationDocument.FileName}\n\nDocument Content:\n{documentText}{truncationNote}";
+                    }
+                    
+                    // Always include the current system prompt in conversation (sent with every request)
+                    // This allows changing prompts mid-conversation without clearing history
+                    conversationMessages.Add(new ChatMessage
+                    {
+                        Role = "system",
+                        Content = promptText
+                    });
+                }
+            }
+            else if (!string.IsNullOrWhiteSpace(documentText))
+            {
+                // No prompt selected, but document exists - add as system message
+                var truncationNote = documentTruncated ? "\n\nNote: The document content was truncated due to size limitations. Only the first portion is included." : "";
+                conversationMessages.Add(new ChatMessage
+                {
+                    Role = "system",
+                    Content = $"You have access to the following document:\n\nDocument: {conversationDocument!.Title ?? conversationDocument.FileName}\n\nDocument Content:\n{documentText}{truncationNote}"
+                });
+            }
+            
+            // Convert database messages to ChatMessage format
+            // Limit conversation history to avoid token limits (keep most recent messages)
+            // Model context limit: 8192 tokens
+            // Rough estimate: 1 token ≈ 4 characters
+            // We'll use 10,000 characters (~2,500 tokens) for conversation history
+            // This leaves room for system prompt, document, user message, and response
+            const int maxHistoryChars = 10000;
+            int totalChars = 0;
+            var messagesToInclude = new List<ChatGptMessage>();
+            
+            // Add messages from newest to oldest until we hit the limit
+            for (int i = _messages.Count - 1; i >= 0; i--)
+            {
+                var msg = _messages[i];
+                var msgSize = msg.Content?.Length ?? 0;
+                if (totalChars + msgSize > maxHistoryChars)
+                {
+                    break; // Stop adding messages if we'd exceed the limit
+                }
+                messagesToInclude.Insert(0, msg); // Insert at beginning to maintain order
+                totalChars += msgSize;
+            }
+            
+            foreach (var msg in messagesToInclude)
+            {
+                conversationMessages.Add(new ChatMessage
+                {
+                    Role = msg.Role,
+                    Content = msg.Content
+                });
+            }
+            
+            // Notify user if messages were truncated
+            if (messagesToInclude.Count < _messages.Count)
+            {
+                var truncatedCount = _messages.Count - messagesToInclude.Count;
+                await NotificationService.ShowInfoAsync(
+                    $"Conversation history was limited to the most recent messages ({truncatedCount} older message(s) excluded) to fit within API limits.");
+            }
+            
+            // Final safety check: Calculate approximate total token count and truncate if needed
+            // Estimate total size: system prompt + document + history + user message
+            int estimatedTotalChars = conversationMessages.Sum(m => m.Content?.Length ?? 0) + (_messageText?.Length ?? 0);
+            int estimatedTokens = estimatedTotalChars / 4; // Rough estimate
+            
+            // If we're still over ~7500 tokens (leaving buffer), truncate conversation history more aggressively
+            if (estimatedTokens > 7500)
+            {
+                // Remove oldest messages until we're under the limit
+                var targetChars = 6000 * 4; // ~6000 tokens worth of characters
+                var originalCount = conversationMessages.Count;
+                var truncatedMessages = new List<ChatMessage>();
+                int currentChars = conversationMessages.Where(m => m.Role == "system").Sum(m => m.Content?.Length ?? 0);
+                
+                // Keep system message(s)
+                truncatedMessages.AddRange(conversationMessages.Where(m => m.Role == "system"));
+                
+                // Add user/assistant messages from newest to oldest
+                var nonSystemMessages = conversationMessages.Where(m => m.Role != "system").ToList();
+                for (int i = nonSystemMessages.Count - 1; i >= 0; i--)
+                {
+                    var msg = nonSystemMessages[i];
+                    var msgSize = msg.Content?.Length ?? 0;
+                    if (currentChars + msgSize > targetChars)
+                    {
+                        break;
+                    }
+                    truncatedMessages.Insert(truncatedMessages.Count, msg);
+                    currentChars += msgSize;
+                }
+                
+                conversationMessages = truncatedMessages;
+                
+                if (conversationMessages.Count < originalCount)
+                {
+                    await NotificationService.ShowWarningAsync(
+                        "Conversation was further truncated to fit within model context limits.");
+                }
+            }
+
+            // Query RAG group if selected - use conversation's saved RAG group or current selection
+            string? ragContext = null;
+            int? ragGroupIdToUse = null;
+            
+            // First, check if conversation has a saved RAG group
+            if (conversationForApi?.RagGroupId.HasValue == true)
+            {
+                ragGroupIdToUse = conversationForApi.RagGroupId.Value;
+            }
+            // Otherwise, use the currently selected RAG group (for new conversations)
+            else if (_selectedRagGroupId.HasValue)
+            {
+                ragGroupIdToUse = _selectedRagGroupId.Value;
+            }
+            
+            if (ragGroupIdToUse.HasValue && _ragEnabled && !string.IsNullOrWhiteSpace(_messageText))
+            {
+                Console.WriteLine($"[SendMessage] Querying RAG group {ragGroupIdToUse.Value} for query: {_messageText.Substring(0, Math.Min(50, _messageText.Length))}...");
+                try
+                {
+                    var ragResults = await RagService.QueryRagGroupAsync(ragGroupIdToUse.Value, _messageText, userId, tenantId.Value);
+                    Console.WriteLine($"[SendMessage] RAG query returned {ragResults?.Count ?? 0} results");
+                    
+                    if (ragResults != null && ragResults.Any())
+                    {
+                        // Format RAG results with better structure for ChatGPT
+                        var ragContextBuilder = new System.Text.StringBuilder();
+                        ragContextBuilder.AppendLine("Relevant information from the knowledge base:");
+                        ragContextBuilder.AppendLine();
+                        
+                        for (int i = 0; i < ragResults.Count; i++)
+                        {
+                            ragContextBuilder.AppendLine($"[Document {i + 1}]");
+                            ragContextBuilder.AppendLine(ragResults[i]);
+                            ragContextBuilder.AppendLine();
+                        }
+                        
+                        ragContext = ragContextBuilder.ToString().Trim();
+                        
+                        Console.WriteLine($"[SendMessage] RAG context length: {ragContext.Length} characters");
+                        Logger.LogInformation("Retrieved {Count} relevant chunks from RAG group {RagGroupId} for query: {Query}", ragResults.Count, ragGroupIdToUse.Value, _messageText);
+                    }
+                    else
+                    {
+                        Console.WriteLine($"[SendMessage] WARNING: RAG group {ragGroupIdToUse.Value} returned no results for query");
+                        Logger.LogWarning("RAG group {RagGroupId} returned no results for query: {Query}", ragGroupIdToUse.Value, _messageText);
+                        await NotificationService.ShowInfoAsync("No relevant information found in the knowledge base for this query. The AI will answer based on its general knowledge.");
+                    }
+                }
+                catch (InvalidOperationException ex) when (ex.Message.Contains("not indexed"))
+                {
+                    Console.WriteLine($"[SendMessage] ERROR: RAG group {ragGroupIdToUse.Value} is not indexed yet");
+                    Logger.LogWarning("RAG group {RagGroupId} is not indexed yet", ragGroupIdToUse.Value);
+                    await NotificationService.ShowWarningAsync("The knowledge base is not indexed yet. Please index it first in the Knowledge Bases page.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[SendMessage] ERROR querying RAG group {ragGroupIdToUse.Value}: {ex.Message}");
+                    Logger.LogError(ex, "Error querying RAG group {RagGroupId}", ragGroupIdToUse.Value);
+                    await NotificationService.ShowWarningAsync($"Error querying knowledge base: {ex.Message}");
+                }
+            }
+            else
+            {
+                if (!ragGroupIdToUse.HasValue)
+                {
+                    Console.WriteLine($"[SendMessage] No RAG group selected - conversation RagGroupId: {conversationForApi?.RagGroupId}, selected: {_selectedRagGroupId}");
+                }
+                if (!_ragEnabled)
+                {
+                    Console.WriteLine($"[SendMessage] RAG is not enabled");
+                }
+            }
+
+            // Store the original message text for display
+            var originalMessageText = _messageText;
+            
+            // Create message text for ChatGPT (with RAG context if available)
+            var userMessageTextForChat = originalMessageText;
+            if (!string.IsNullOrEmpty(ragContext))
+            {
+                // Better format for ChatGPT to understand the context
+                userMessageTextForChat = $"{ragContext}\n\n---\n\nBased on the information above, please answer the following question:\n\n{originalMessageText}";
+            }
+            
+            // Add to conversation messages (with RAG context for ChatGPT)
+            conversationMessages.Add(new ChatMessage
+            {
+                Role = "user",
+                Content = userMessageTextForChat
+            });
+
+            // Save user message to database (save original text for display)
+            var userMessage = new ChatGptMessage
+            {
+                ConversationId = _currentConversationId.Value,
+                Role = "user",
+                Content = originalMessageText  // Save original message without RAG context for display
+            };
+            
+            userMessage = await ChatGptService.SaveMessageAsync(userMessage);
+            _messages.Add(userMessage);
+            
+            // Clear input immediately for better UX
+            _messageText = string.Empty;
+            
+            // Reload conversations BEFORE StateHasChanged to ensure persistent list has latest data
+            _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+            
+            StateHasChanged();
+            await ScrollToBottom();
+
+            // Check if conversation uses OpenAI Assistants API (has thread and file IDs)
+            string response;
+            
+            if (useAssistantsApi)
+            {
+                // Use Assistants API for document-based conversations
+                Console.WriteLine($"[SendMessage] Using Assistants API for conversation {_currentConversationId.Value}");
+                response = await ChatGptService.SendConversationMessageWithDocumentsAsync(
+                    userId, tenantId, _currentConversationId.Value, userMessageTextForChat);
+            }
+            else
+            {
+                // Use regular Chat API (fallback or when no documents)
+                Console.WriteLine($"[SendMessage] Using regular Chat API for conversation {_currentConversationId.Value}");
+                response = await ChatGptService.SendConversationMessageAsync(userId, tenantId, conversationMessages);
+            }
+
+            // Save assistant response to database
+            var assistantMessage = new ChatGptMessage
+            {
+                ConversationId = _currentConversationId.Value,
+                Role = "assistant",
+                Content = response
+            };
+            
+            assistantMessage = await ChatGptService.SaveMessageAsync(assistantMessage);
+            await ChatGptService.UpdateConversationTimestampAsync(_currentConversationId.Value);
+            
+            _messages.Add(assistantMessage);
+            
+            // Reload conversations to ensure persistent list stays visible
+            _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+            
+            // Generate title if this is the first user message (conversation just started)
+            // Check if there's only one user message (the one we just added)
+            var userMessageCount = _messages.Count(m => m.Role == "user");
+            if (userMessageCount == 1 && _currentConversationId.HasValue)
+            {
+                try
+                {
+                    var generatedTitle = await ChatGptService.GenerateConversationTitleAsync(userId, tenantId, originalMessageText);
+                    await ChatGptService.UpdateConversationTitleAsync(_currentConversationId.Value, generatedTitle);
+                }
+                catch (Exception ex)
+                {
+                    // Log but don't fail the message send if title generation fails
+                    Console.WriteLine($"Failed to generate conversation title: {ex.Message}");
+                }
+            }
+            
+            // Reload conversations to update the timestamp and title
+            _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+            StateHasChanged();
+            await ScrollToBottom();
+            
+            // Refocus the textarea so user can type immediately
+            await FocusTextarea();
+        }
+        catch (Exception ex)
+        {
+            await NotificationService.ShowErrorAsync($"Error: {ex.Message}");
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+
+    private string GetQueriesLimitClass(int currentCount, int maxCount)
+    {
+        var percentage = (double)currentCount / maxCount;
+        return percentage >= 1.0 
+            ? "text-danger fw-bold" 
+            : percentage >= 0.9 
+                ? "text-warning" 
+                : "text-muted";
+    }
+
+    private string GetConversationBadgeClass()
+    {
+        if (!_maxConversations.HasValue) return "badge bg-secondary";
+        
+        var percentage = (double)_currentConversationCount / _maxConversations.Value;
+        return percentage >= 1.0 
+            ? "badge bg-danger" 
+            : percentage >= 0.9 
+                ? "badge bg-warning" 
+                : "badge bg-success";
+    }
+
+    private string RenderMarkdown(string markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown))
+            return string.Empty;
+        
+        // Configure Markdig pipeline with common extensions
+        var pipeline = new MarkdownPipelineBuilder()
+            .UseAdvancedExtensions()
+            .Build();
+        
+        // Convert markdown to HTML
+        var html = Markdown.ToHtml(markdown, pipeline);
+        
+        return html;
+    }
+
+    private int ParseProgressPercentage(string message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+            return 0;
+        
+        // Try to find percentage in format like "50%", "(50%)", "50/100", etc.
+        // Look for patterns like "X%" or "(X%)" or "X/Y completed"
+        
+        // Pattern 1: Look for "X%" in the message
+        var percentMatch = System.Text.RegularExpressions.Regex.Match(message, @"(\d+)%");
+        if (percentMatch.Success && int.TryParse(percentMatch.Groups[1].Value, out var percent))
+        {
+            return Math.Clamp(percent, 0, 100);
+        }
+        
+        // Pattern 2: Look for "X/Y completed" or "X of Y"
+        var fractionMatch = System.Text.RegularExpressions.Regex.Match(message, @"(\d+)\s*/\s*(\d+)");
+        if (fractionMatch.Success && 
+            int.TryParse(fractionMatch.Groups[1].Value, out var completed) &&
+            int.TryParse(fractionMatch.Groups[2].Value, out var total) &&
+            total > 0)
+        {
+            return Math.Clamp((completed * 100) / total, 0, 100);
+        }
+        
+        // Pattern 3: Look for status-based progress
+        if (message.Contains("Starting", StringComparison.OrdinalIgnoreCase) || 
+            message.Contains("Uploading", StringComparison.OrdinalIgnoreCase))
+        {
+            return 10;
+        }
+        else if (message.Contains("Creating", StringComparison.OrdinalIgnoreCase))
+        {
+            return 30;
+        }
+        else if (message.Contains("Processing", StringComparison.OrdinalIgnoreCase))
+        {
+            return 50;
+        }
+        else if (message.Contains("successfully", StringComparison.OrdinalIgnoreCase) ||
+                 message.Contains("completed", StringComparison.OrdinalIgnoreCase))
+        {
+            return 100;
+        }
+        
+        // Default: return 0 if we can't parse
+        return 0;
+    }
+    
+    private List<ChatGptQuestion> _filteredQuestions => _allQuestions
+        .Where(q => q.IsActive && 
+                    (string.IsNullOrWhiteSpace(_questionFilter) || 
+                     q.QuestionText.Contains(_questionFilter, StringComparison.OrdinalIgnoreCase) ||
+                     (q.Description != null && q.Description.Contains(_questionFilter, StringComparison.OrdinalIgnoreCase))) &&
+                    (!_selectedQuestionGroupFilter.HasValue || q.GroupId == _selectedQuestionGroupFilter))
+        .OrderBy(q => q.Group?.Order ?? 0)
+        .ThenBy(q => q.Order)
+        .ToList();
+    
+    private List<int> GetConversationDocuments()
+    {
+        if (!_currentConversationId.HasValue)
+            return new List<int>();
+        
+        var conversation = _conversations.FirstOrDefault(c => c.Id == _currentConversationId.Value);
+        if (conversation == null)
+            return new List<int>();
+        
+        // Get documents from UploadedDocumentIds
+        var documentIds = new List<int>();
+        if (!string.IsNullOrEmpty(conversation.UploadedDocumentIds))
+        {
+            try
+            {
+                documentIds = System.Text.Json.JsonSerializer.Deserialize<List<int>>(conversation.UploadedDocumentIds) ?? new List<int>();
+            }
+            catch
+            {
+                // If parsing fails, try to get from DocumentId
+                if (conversation.DocumentId.HasValue)
+                {
+                    documentIds.Add(conversation.DocumentId.Value);
+                }
+            }
+        }
+        else if (conversation.DocumentId.HasValue)
+        {
+            documentIds.Add(conversation.DocumentId.Value);
+        }
+        
+        return documentIds;
+    }
+    
+    // Removed all batch processing methods - using simple chat approach
+    
+    private void NavigateToQuestions()
+    {
+        Navigation.NavigateTo("/chatgpt/questions");
+    }
+    
+    private async Task ToggleSidebar()
+    {
+        _sidebarVisible = !_sidebarVisible;
+        await InvokeAsync(StateHasChanged);
+    }
+    
+    private async Task CloseSidebar()
+    {
+        _sidebarVisible = false;
+        await InvokeAsync(StateHasChanged);
+    }
+    
+    /// <summary>
+    /// Asks a question in the current conversation - simple approach.
+    /// All questions (saved or manual) go to the same conversation with all documents attached.
+    /// </summary>
+    private async Task AskQuestionInConversation(string questionText)
+    {
+        if (!_currentConversationId.HasValue)
+        {
+            await NotificationService.ShowErrorAsync("Please load or create a conversation first.");
+            return;
+        }
+        
+        if (string.IsNullOrWhiteSpace(questionText))
+            return;
+        
+        // Prevent duplicate sends
+        if (_isLoading || _isUploadingDocument)
+        {
+            return;
+        }
+        
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            var tenantId = TenantService.GetCurrentTenantId();
+            
+            if (string.IsNullOrEmpty(userId) || tenantId == null)
+            {
+                await NotificationService.ShowErrorAsync("Unable to identify user or organization.");
+                return;
+            }
+            
+            // Reload conversations to get latest data
+            _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+            var conversation = _conversations.FirstOrDefault(c => c.Id == _currentConversationId.Value);
+            
+            if (conversation == null)
+            {
+                await NotificationService.ShowErrorAsync("Conversation not found.");
+                return;
+            }
+            
+            // Get all documents that should be attached to this conversation
+            var documentIds = GetConversationDocuments();
+            
+            if (!documentIds.Any())
+            {
+                await NotificationService.ShowErrorAsync("No documents found in this conversation. Please upload documents first.");
+                return;
+            }
+            
+            // Check if conversation is ready (has OpenAI thread, assistant, and file IDs)
+            var isReady = !string.IsNullOrEmpty(conversation.OpenAiThreadId) && 
+                         !string.IsNullOrEmpty(conversation.OpenAiAssistantId) &&
+                         !string.IsNullOrEmpty(conversation.OpenAiFileIds);
+            
+            // Get which documents are already uploaded to OpenAI
+            var uploadedFileIds = new List<string>();
+            if (!string.IsNullOrEmpty(conversation.OpenAiFileIds))
+            {
+                try
+                {
+                    uploadedFileIds = System.Text.Json.JsonSerializer.Deserialize<List<string>>(conversation.OpenAiFileIds) ?? new List<string>();
+                }
+                catch { }
+            }
+            
+            // Check if we need to upload any documents
+            // If conversation is not ready OR if we have documents that aren't uploaded yet, we need to upload
+            if (!isReady || uploadedFileIds.Count < documentIds.Count)
+            {
+                _isUploadingDocument = true;
+                _uploadProgress = "Ensuring all documents are uploaded to OpenAI...";
+                _uploadProgressPercent = 0;
+                StateHasChanged();
+                
+                IProgress<string> progress = new Progress<string>(msg => {
+                    _uploadProgress = msg;
+                    _uploadProgressPercent = ParseProgressPercentage(msg);
+                    StateHasChanged();
+                });
+                
+                // Get which documents are already in UploadedDocumentIds
+                var alreadyUploadedDocIds = new List<int>();
+                if (!string.IsNullOrEmpty(conversation.UploadedDocumentIds))
+                {
+                    try
+                    {
+                        alreadyUploadedDocIds = System.Text.Json.JsonSerializer.Deserialize<List<int>>(conversation.UploadedDocumentIds) ?? new List<int>();
+                    }
+                    catch { }
+                }
+                
+                // Upload documents that aren't already uploaded
+                var documentsToUpload = documentIds.Where(docId => !alreadyUploadedDocIds.Contains(docId)).ToList();
+                
+                if (documentsToUpload.Any())
+                {
+                    // Upload first document (this will create thread/assistant if needed)
+                    progress.Report($"Uploading document 1 of {documentsToUpload.Count}...");
+                    await ChatGptService.UpdateConversationDocumentAsync(
+                        _currentConversationId.Value, documentsToUpload.First(), null, progress);
+                    
+                    // Upload remaining documents (they'll be added to existing assistant)
+                    for (int i = 1; i < documentsToUpload.Count; i++)
+                    {
+                        progress.Report($"Uploading document {i + 1} of {documentsToUpload.Count}...");
+                        await ChatGptService.UpdateConversationDocumentAsync(
+                            _currentConversationId.Value, documentsToUpload[i], null, progress);
+                    }
+                }
+                
+                // Ensure prompt is set on the conversation (this updates the assistant's instructions)
+                if (_selectedPromptId.HasValue && conversation.PromptId != _selectedPromptId)
+                {
+                    progress.Report("Updating prompt...");
+                    await ChatGptService.UpdateConversationPromptAsync(_currentConversationId.Value, _selectedPromptId);
+                }
+                
+                // Reload conversations to get updated OpenAI IDs
+                _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                conversation = _conversations.FirstOrDefault(c => c.Id == _currentConversationId.Value);
+                
+                _isUploadingDocument = false;
+                _uploadProgress = string.Empty;
+                _uploadProgressPercent = 0;
+                
+                // Verify conversation is now ready
+                if (conversation == null || 
+                    string.IsNullOrEmpty(conversation.OpenAiThreadId) ||
+                    string.IsNullOrEmpty(conversation.OpenAiAssistantId) ||
+                    string.IsNullOrEmpty(conversation.OpenAiFileIds))
+                {
+                    await NotificationService.ShowErrorAsync("Failed to upload documents. Please try uploading documents manually first.");
+                    return;
+                }
+                
+                // Wait a moment for OpenAI to process
+                await Task.Delay(500);
+            }
+            else
+            {
+                // Conversation is ready, but ensure prompt is set (updates assistant instructions if changed)
+                if (_selectedPromptId.HasValue && conversation.PromptId != _selectedPromptId)
+                {
+                    await ChatGptService.UpdateConversationPromptAsync(_currentConversationId.Value, _selectedPromptId);
+                    // Reload to get updated data
+                    _conversations = await ChatGptService.GetConversationsAsync(userId, tenantId);
+                }
+            }
+            
+            // Now send the message - it will use all documents via Assistants API
+            _messageText = questionText;
+            await SendMessage();
+        }
+        catch (Exception ex)
+        {
+            _isUploadingDocument = false;
+            _uploadProgress = string.Empty;
+            _uploadProgressPercent = 0;
+            await NotificationService.ShowErrorAsync($"Error preparing conversation: {ex.Message}");
+            Logger.LogError(ex, "Error in AskQuestionInConversation");
+        }
+    }
+    
+    // Removed batch processing methods - using simple chat approach
+    
+    private async Task AskQuickQuestion(int questionId)
+    {
+        var question = _allQuestions.FirstOrDefault(q => q.Id == questionId);
+        if (question != null)
+        {
+            _messageText = question.QuestionText;
+            await SendMessage();
+        }
+    }
+    
+    // Removed ExecuteQuestion - now using simple AskQuestionInConversation approach
+    
+    
+    // Removed AskManualQuestion - manual questions now use regular SendMessage
+    
+    // Removed all batch processing UI methods and BatchResult class
+}

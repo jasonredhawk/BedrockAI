@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BedrockAI.Pages.ApiConfigurationPage"
+             Title="Integrations">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="16">
+            <Label Text="Integrations" FontSize="22" FontAttributes="Bold" />
+
+            <Frame Padding="12" BorderColor="#e0e0e0">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="ChatGPT / OpenAI" FontAttributes="Bold" />
+                    <Entry x:Name="ChatGptApiKeyEntry" Placeholder="API Key" IsPassword="True" />
+                    <Entry x:Name="ChatGptModelEntry" Placeholder="Preferred Model (optional)" />
+                    <Button Text="Save ChatGPT Settings" Clicked="OnSaveChatGptClicked" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <Frame Padding="12" BorderColor="#e0e0e0">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Pinecone" FontAttributes="Bold" />
+                    <Entry x:Name="PineconeApiKeyEntry" Placeholder="API Key" IsPassword="True" />
+                    <Entry x:Name="PineconeRegionEntry" Placeholder="Region (e.g. us-east-1)" />
+                    <Button Text="Save Pinecone Settings" Clicked="OnSavePineconeClicked" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <Frame Padding="12" BorderColor="#e0e0e0">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Google OAuth" FontAttributes="Bold" />
+                    <Entry x:Name="GoogleClientIdEntry" Placeholder="Client ID" />
+                    <Entry x:Name="GoogleClientSecretEntry" Placeholder="Client Secret" IsPassword="True" />
+                    <Entry x:Name="GoogleRedirectUriEntry" Placeholder="Redirect URI (optional)" />
+                    <Button Text="Save Google OAuth" Clicked="OnSaveGoogleClicked" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <Frame Padding="12" BorderColor="#e0e0e0">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Facebook OAuth" FontAttributes="Bold" />
+                    <Entry x:Name="FacebookClientIdEntry" Placeholder="Client ID" />
+                    <Entry x:Name="FacebookClientSecretEntry" Placeholder="Client Secret" IsPassword="True" />
+                    <Entry x:Name="FacebookRedirectUriEntry" Placeholder="Redirect URI (optional)" />
+                    <Button Text="Save Facebook OAuth" Clicked="OnSaveFacebookClicked" />
+                </VerticalStackLayout>
+            </Frame>
+
+            <Frame Padding="12" BorderColor="#e0e0e0">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="Stripe" FontAttributes="Bold" />
+                    <Entry x:Name="StripeSecretKeyEntry" Placeholder="Secret Key" IsPassword="True" />
+                    <Entry x:Name="StripePublishableKeyEntry" Placeholder="Publishable Key (optional)" />
+                    <Button Text="Save Stripe Settings" Clicked="OnSaveStripeClicked" />
+                </VerticalStackLayout>
+            </Frame>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

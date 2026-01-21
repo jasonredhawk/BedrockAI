@@ -1,0 +1,46 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BedrockAI.Pages.SubscriptionPlansPage"
+             Title="Subscription Plans">
+
+    <VerticalStackLayout Padding="24" Spacing="12">
+        <Button Text="Add Plan" Clicked="OnAddClicked" />
+
+        <CollectionView x:Name="PlanCollection">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Frame Padding="12" Margin="0,4" BorderColor="#e0e0e0">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                            <VerticalStackLayout>
+                                <Label Text="{Binding Name}" FontAttributes="Bold" />
+                                <Label Text="{Binding Description}" FontSize="12" TextColor="Gray" />
+                                <Label Text="{Binding MonthlyPrice, StringFormat='Monthly: {0:C}'}"
+                                       FontSize="12"
+                                       TextColor="Gray" />
+                                <Label Text="{Binding YearlyPrice, StringFormat='Yearly: {0:C}'}"
+                                       FontSize="12"
+                                       TextColor="Gray" />
+                                <Label Text="{Binding MaxUsers, StringFormat='Max Users: {0}'}"
+                                       FontSize="12"
+                                       TextColor="Gray" />
+                                <Label Text="{Binding MaxDocuments, StringFormat='Max Documents: {0}'}"
+                                       FontSize="12"
+                                       TextColor="Gray" />
+                            </VerticalStackLayout>
+                            <Button Grid.Column="1"
+                                    Text="Edit"
+                                    CommandParameter="{Binding .}"
+                                    Clicked="OnEditClicked" />
+                            <Button Grid.Column="2"
+                                    Text="Delete"
+                                    CommandParameter="{Binding Id}"
+                                    Clicked="OnDeleteClicked" />
+                        </Grid>
+                    </Frame>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </VerticalStackLayout>
+
+</ContentPage>

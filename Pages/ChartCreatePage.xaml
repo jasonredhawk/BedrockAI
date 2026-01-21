@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BedrockAI.Pages.ChartCreatePage"
+             Title="Create Chart">
+
+    <VerticalStackLayout Padding="24" Spacing="12">
+        <Picker x:Name="DocumentPicker" Title="Select document" />
+        <Entry x:Name="ChartTitleEntry" Placeholder="Chart title" />
+        <Button Text="Create Chart" Clicked="OnCreateClicked" />
+        <Label x:Name="StatusLabel" FontSize="12" TextColor="Gray" />
+    </VerticalStackLayout>
+
+</ContentPage>
+

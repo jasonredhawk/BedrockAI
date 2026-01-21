@@ -1,0 +1,337 @@
+is_global = true
+build_property.MauiXamlNoWarn = 
+build_property.EnableMauiXamlDiagnostics = true
+build_property.MauiXamlLineInfo = 
+build_property.Configuration = Debug
+build_property.TargetFramework = net10.0-windows10.0.19041.0
+build_property.TargetFramework = net10.0-windows10.0.19041.0
+build_property.TargetPlatformMinVersion = 10.0.17763.0
+build_property.TargetPlatformMinVersion = 10.0.17763.0
+build_property.UsingMicrosoftNETSdkWeb = 
+build_property.UsingMicrosoftNETSdkWeb = 
+build_property.ProjectTypeGuids = 9A19103F-16F7-4668-BE54-9A1E7A4F7556
+build_property.ProjectTypeGuids = 9A19103F-16F7-4668-BE54-9A1E7A4F7556
+build_property.InvariantGlobalization = 
+build_property.InvariantGlobalization = 
+build_property.PlatformNeutralAssembly = 
+build_property.PlatformNeutralAssembly = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property.EnforceExtendedAnalyzerRules = 
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property._SupportedPlatformList = Linux,macOS,Windows
+build_property.TargetFrameworkIdentifier = .NETCoreApp
+build_property.TargetFrameworkVersion = v10.0
+build_property.RootNamespace = BedrockAI
+build_property.ProjectDir = C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\
+build_property.EnableComHosting = 
+build_property.EnableGeneratedComInterfaceComImportInterop = 
+build_property.CsWinRTAotOptimizerEnabled = true
+build_property.CsWinRTAotExportsEnabled = 
+build_property.CsWinRTRcwFactoryFallbackGeneratorForceOptIn = 
+build_property.CsWinRTRcwFactoryFallbackGeneratorForceOptOut = 
+build_property.CsWinRTCcwLookupTableGeneratorEnabled = true
+build_property.CsWinRTMergeReferencedActivationFactories = 
+build_property.CsWinRTAotWarningLevel = 
+build_property.CsWinRTUseWindowsUIXamlProjections = false
+build_property.EffectiveAnalysisLevelStyle = 10.0
+build_property.EnableCodeStyleSeverity = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/App.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.App.xaml
+build_metadata.AdditionalFiles.TargetPath = App.xaml
+build_metadata.AdditionalFiles.RelativePath = App.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/AppShell.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.AppShell.xaml
+build_metadata.AdditionalFiles.TargetPath = AppShell.xaml
+build_metadata.AdditionalFiles.RelativePath = AppShell.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/ApiConfigurationPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.ApiConfigurationPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\ApiConfigurationPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\ApiConfigurationPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/ChartCreatePage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.ChartCreatePage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\ChartCreatePage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\ChartCreatePage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/ChartListPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.ChartListPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\ChartListPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\ChartListPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/ChatPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.ChatPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\ChatPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\ChatPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/DocumentLibraryPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.DocumentLibraryPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\DocumentLibraryPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\DocumentLibraryPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/DocumentUploadPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.DocumentUploadPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\DocumentUploadPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\DocumentUploadPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/FeatureFlagsPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.FeatureFlagsPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\FeatureFlagsPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\FeatureFlagsPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/KnowledgeBasePage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.KnowledgeBasePage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\KnowledgeBasePage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\KnowledgeBasePage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/LoginPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.LoginPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\LoginPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\LoginPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/MainPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.MainPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\MainPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\MainPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/MigrationPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.MigrationPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\MigrationPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\MigrationPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/PermissionListPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.PermissionListPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\PermissionListPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\PermissionListPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/ProfilePage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.ProfilePage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\ProfilePage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\ProfilePage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/PromptManagementPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.PromptManagementPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\PromptManagementPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\PromptManagementPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/QuestionManagementPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.QuestionManagementPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\QuestionManagementPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\QuestionManagementPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/RoleListPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.RoleListPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\RoleListPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\RoleListPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/SubscriptionPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.SubscriptionPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\SubscriptionPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\SubscriptionPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/SubscriptionPlansPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.SubscriptionPlansPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\SubscriptionPlansPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\SubscriptionPlansPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/TenantCreatePage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.TenantCreatePage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\TenantCreatePage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\TenantCreatePage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/TenantListPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.TenantListPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\TenantListPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\TenantListPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Pages/UserListPage.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Pages.UserListPage.xaml
+build_metadata.AdditionalFiles.TargetPath = Pages\UserListPage.xaml
+build_metadata.AdditionalFiles.RelativePath = Pages\UserListPage.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Resources/Styles/Colors.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Resources.Styles.Colors.xaml
+build_metadata.AdditionalFiles.TargetPath = Resources\Styles\Colors.xaml
+build_metadata.AdditionalFiles.RelativePath = Resources\Styles\Colors.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/Resources/Styles/Styles.xaml]
+build_metadata.AdditionalFiles.GenKind = Xaml
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.Resources.Styles.Styles.xaml
+build_metadata.AdditionalFiles.TargetPath = Resources\Styles\Styles.xaml
+build_metadata.AdditionalFiles.RelativePath = Resources\Styles\Styles.xaml
+build_metadata.AdditionalFiles.Inflator = Runtime
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/BlazorBedrock.Server/Components/Layout/MainLayout.razor.css]
+build_metadata.AdditionalFiles.GenKind = Css
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.BlazorBedrock.Server.Components.Layout.MainLayout.razor.css
+build_metadata.AdditionalFiles.TargetPath = BlazorBedrock.Server\Components\Layout\MainLayout.razor.css
+build_metadata.AdditionalFiles.RelativePath = BlazorBedrock.Server\Components\Layout\MainLayout.razor.css
+build_metadata.AdditionalFiles.Inflator = 
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/BlazorBedrock.Server/obj/Debug/net9.0/scopedcss/bundle/Blazor_Bedrock.styles.css]
+build_metadata.AdditionalFiles.GenKind = Css
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.BlazorBedrock.Server.obj.Debug.net9._0.scopedcss.bundle.Blazor_Bedrock.styles.css
+build_metadata.AdditionalFiles.TargetPath = BlazorBedrock.Server\obj\Debug\net9.0\scopedcss\bundle\Blazor_Bedrock.styles.css
+build_metadata.AdditionalFiles.RelativePath = BlazorBedrock.Server\obj\Debug\net9.0\scopedcss\bundle\Blazor_Bedrock.styles.css
+build_metadata.AdditionalFiles.Inflator = 
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/BlazorBedrock.Server/obj/Debug/net9.0/scopedcss/Components/Layout/MainLayout.razor.rz.scp.css]
+build_metadata.AdditionalFiles.GenKind = Css
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.BlazorBedrock.Server.obj.Debug.net9._0.scopedcss.Components.Layout.MainLayout.razor.rz.scp.css
+build_metadata.AdditionalFiles.TargetPath = BlazorBedrock.Server\obj\Debug\net9.0\scopedcss\Components\Layout\MainLayout.razor.rz.scp.css
+build_metadata.AdditionalFiles.RelativePath = BlazorBedrock.Server\obj\Debug\net9.0\scopedcss\Components\Layout\MainLayout.razor.rz.scp.css
+build_metadata.AdditionalFiles.Inflator = 
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/BlazorBedrock.Server/obj/Debug/net9.0/scopedcss/projectbundle/Blazor_Bedrock.bundle.scp.css]
+build_metadata.AdditionalFiles.GenKind = Css
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.BlazorBedrock.Server.obj.Debug.net9._0.scopedcss.projectbundle.Blazor_Bedrock.bundle.scp.css
+build_metadata.AdditionalFiles.TargetPath = BlazorBedrock.Server\obj\Debug\net9.0\scopedcss\projectbundle\Blazor_Bedrock.bundle.scp.css
+build_metadata.AdditionalFiles.RelativePath = BlazorBedrock.Server\obj\Debug\net9.0\scopedcss\projectbundle\Blazor_Bedrock.bundle.scp.css
+build_metadata.AdditionalFiles.Inflator = 
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 
+
+[C:/Users/ouelletf/Documents/Jason/repo/BedrockAI/BlazorBedrock.Server/wwwroot/app.css]
+build_metadata.AdditionalFiles.GenKind = Css
+build_metadata.AdditionalFiles.ManifestResourceName = BedrockAI.BlazorBedrock.Server.wwwroot.app.css
+build_metadata.AdditionalFiles.TargetPath = BlazorBedrock.Server\wwwroot\app.css
+build_metadata.AdditionalFiles.RelativePath = BlazorBedrock.Server\wwwroot\app.css
+build_metadata.AdditionalFiles.Inflator = 
+build_metadata.AdditionalFiles.NoWarn = 
+build_metadata.AdditionalFiles.EnableDiagnostics = 
+build_metadata.AdditionalFiles.LineInfo = 

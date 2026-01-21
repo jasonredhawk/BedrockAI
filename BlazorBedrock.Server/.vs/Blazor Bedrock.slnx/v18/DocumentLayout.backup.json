@@ -1,0 +1,69 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\ouelletf\\Documents\\Jason\\repo\\Blazor-Bedrock\\Blazor Bedrock\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{56CFE27C-B138-5A9E-B854-B32EC8E7DCE3}|Blazor Bedrock.csproj|c:\\users\\ouelletf\\documents\\jason\\repo\\blazor-bedrock\\blazor bedrock\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{56CFE27C-B138-5A9E-B854-B32EC8E7DCE3}|Blazor Bedrock.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CFE27C-B138-5A9E-B854-B32EC8E7DCE3}|Blazor Bedrock.csproj|c:\\users\\ouelletf\\documents\\jason\\repo\\blazor-bedrock\\blazor bedrock\\appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{56CFE27C-B138-5A9E-B854-B32EC8E7DCE3}|Blazor Bedrock.csproj|solutionrelative:appsettings.development.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{56CFE27C-B138-5A9E-B854-B32EC8E7DCE3}|Blazor Bedrock.csproj|c:\\users\\ouelletf\\documents\\jason\\repo\\blazor-bedrock\\blazor bedrock\\appsettings.production.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{56CFE27C-B138-5A9E-B854-B32EC8E7DCE3}|Blazor Bedrock.csproj|solutionrelative:appsettings.production.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "C:\\Users\\ouelletf\\Documents\\Jason\\repo\\Blazor-Bedrock\\Blazor Bedrock\\appsettings.json",
+              "RelativeDocumentMoniker": "appsettings.json",
+              "ToolTip": "C:\\Users\\ouelletf\\Documents\\Jason\\repo\\Blazor-Bedrock\\Blazor Bedrock\\appsettings.json",
+              "RelativeToolTip": "appsettings.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABYAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-01-01T00:11:50.169Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "appsettings.Development.json",
+              "DocumentMoniker": "C:\\Users\\ouelletf\\Documents\\Jason\\repo\\Blazor-Bedrock\\Blazor Bedrock\\appsettings.Development.json",
+              "RelativeDocumentMoniker": "appsettings.Development.json",
+              "ToolTip": "C:\\Users\\ouelletf\\Documents\\Jason\\repo\\Blazor-Bedrock\\Blazor Bedrock\\appsettings.Development.json",
+              "RelativeToolTip": "appsettings.Development.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA8AAAAeAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2025-12-31T19:43:39.635Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "appsettings.Production.json",
+              "DocumentMoniker": "C:\\Users\\ouelletf\\Documents\\Jason\\repo\\Blazor-Bedrock\\Blazor Bedrock\\appsettings.Production.json",
+              "RelativeDocumentMoniker": "appsettings.Production.json",
+              "ToolTip": "C:\\Users\\ouelletf\\Documents\\Jason\\repo\\Blazor-Bedrock\\Blazor Bedrock\\appsettings.Production.json",
+              "RelativeToolTip": "appsettings.Production.json",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABUAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2025-12-31T19:38:26.746Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

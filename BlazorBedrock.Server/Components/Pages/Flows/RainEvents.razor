@@ -1,0 +1,624 @@
+@page "/charts/rain-events"
+@using System.Globalization
+@using System.Text.Json
+@using Blazor_Bedrock.Services.Document
+@using Blazor_Bedrock.Services.Tenant
+@using Blazor_Bedrock.Data.Models
+@using Blazor_Bedrock.Infrastructure.ExternalApis
+@rendermode InteractiveServer
+@inject IJSRuntime JSRuntime
+@inject IDocumentService DocumentService
+@inject ITenantService TenantService
+@inject AuthenticationStateProvider AuthStateProvider
+
+<PageTitle>Rain Events - Blazor Bedrock</PageTitle>
+
+<div class="container-fluid mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="mb-1">Rain Events</h2>
+            <p class="text-muted mb-0">Flow spikes detected from the Big Creek flow file.</p>
+        </div>
+        <div>
+            <a href="/charts" class="btn btn-outline-secondary me-2">
+                <i class="bi bi-arrow-left"></i> Back to Charts
+            </a>
+            <button class="btn btn-primary" @onclick="ReloadAsync" disabled="@_isLoading">
+                <i class="bi bi-arrow-clockwise"></i> Reload Data
+            </button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <div class="alert alert-danger" role="alert">
+            @_errorMessage
+        </div>
+    }
+
+    @if (_isLoading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (_flowPoints.Count == 0)
+    {
+        <div class="alert alert-warning" role="alert">
+            No flow data available. Check the CSV path and try again.
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-light fw-semibold">
+                        Data Source
+                    </div>
+                    <div class="card-body">
+                        <label class="form-label fw-semibold">Source type</label>
+                        <InputSelect class="form-select mb-3" @bind-Value="_sourceMode" @bind-Value:after="ReloadAsync">
+                            <option value="document">Uploaded document (Documents page)</option>
+                            <option value="file">Local/server file path</option>
+                        </InputSelect>
+
+                        @if (_sourceMode == "document")
+                        {
+                            <label class="form-label fw-semibold">Select CSV/Excel document</label>
+                            @if (_documents == null)
+                            {
+                                <div class="text-muted">Loading documents...</div>
+                            }
+                            else if (!_documents.Any())
+                            {
+                                <div class="alert alert-warning">No CSV/Excel documents found. Upload one on the Documents page.</div>
+                            }
+                            else
+                            {
+                                <InputSelect class="form-select mb-2" @bind-Value="_selectedDocumentId" @bind-Value:after="ReloadAsync">
+                                    <option value="0">-- Select a document --</option>
+                                    @foreach (var doc in _documents)
+                                    {
+                                        <option value="@doc.Id">@((doc.Title ?? doc.FileName)!)</option>
+                                    }
+                                </InputSelect>
+                            }
+                            <small class="text-muted">Uses structured data extraction; picks the first sheet if multiple.</small>
+                        }
+                        else
+                        {
+                            <label class="form-label fw-semibold">Flow CSV file path</label>
+                            <InputText class="form-control mb-2" @bind-Value="_flowFilePath" />
+                            <small class="text-muted">
+                                Defaults to the Big Creek flow file. Update to analyze another file and click Reload.
+                            </small>
+                            <div class="mt-3 d-flex gap-2">
+                                <button class="btn btn-outline-primary flex-fill" @onclick="ResetPathAsync" disabled="@_isLoading">
+                                    Use default Big Creek file
+                                </button>
+                                <button class="btn btn-primary flex-fill" @onclick="ReloadAsync" disabled="@_isLoading">
+                                    Load from path
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-light fw-semibold">Detection Settings</div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Spike threshold multiplier</label>
+                            <InputNumber class="form-control" @bind-Value="_thresholdMultiplier" @bind-Value:after="ThresholdChangedAsync" step="0.1" min="0.1" />
+                            <small class="text-muted">
+                                A point is a rain event when its flow is above <code>average × multiplier</code>.
+                            </small>
+                        </div>
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-1"><strong>Average flow:</strong> @FormatFlow(_averageFlow) m^3/s</li>
+                            <li class="mb-1"><strong>Threshold:</strong> @FormatFlow(_averageFlow * _thresholdMultiplier) m^3/s</li>
+                            <li class="mb-1"><strong>Total readings:</strong> @_flowPoints.Count</li>
+                            <li><strong>Detected events:</strong> @_spikePoints.Count</li>
+                        </ul>
+                    </div>
+                </div>
+
+                @if (_spikePoints.Any())
+                {
+                    <div class="card shadow-sm mb-3">
+                        <div class="card-header bg-light fw-semibold">Top Event</div>
+                        <div class="card-body">
+                            @{
+                                var topEvent = _spikePoints.First();
+                            }
+                            <div class="d-flex align-items-center">
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold">@topEvent.Date.ToString("yyyy-MM-dd")</div>
+                                    <div class="text-muted">Flow: @FormatFlow(topEvent.Value) m^3/s</div>
+                                </div>
+                                <span class="badge bg-danger fs-6">Spike</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-light fw-semibold d-flex justify-content-between align-items-center">
+                        <span>Flow trend</span>
+                        <small class="text-muted">Spikes are highlighted in red.</small>
+                    </div>
+                    <div class="card-body" style="height: 460px;">
+                        <canvas id="flowEventsChart" height="420"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-light fw-semibold">Rain events (flow spikes)</div>
+            <div class="card-body p-0">
+                @if (_spikePoints.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-striped mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Flow (m^3/s)</th>
+                                    <th scope="col">Above average</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var spike in _spikePoints)
+                                {
+                                    <tr>
+                                        <td>@spike.Date.ToString("yyyy-MM-dd")</td>
+                                        <td>@FormatFlow(spike.Value)</td>
+                                        <td>@FormatAboveAverage(spike.Value)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="p-3 text-muted">
+                        No spikes above the chosen threshold.
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private const string DefaultFlowFilePath = @"c:\Projects\PWQMN\Final Combined\Flows\Flows_Big_Creek_-_4001303302.csv";
+
+    private string _flowFilePath = DefaultFlowFilePath;
+    private readonly List<FlowPoint> _flowPoints = new();
+    private List<FlowPoint> _spikePoints = new();
+    private double _averageFlow;
+    private double _thresholdMultiplier = 1.5;
+    private bool _isLoading = true;
+    private string? _errorMessage;
+    private bool _chartNeedsRender;
+    private List<Document>? _documents;
+    private int _selectedDocumentId;
+    private string _sourceMode = "document";
+    private string? _userId;
+    private int? _tenantId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        _userId = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        _tenantId = TenantService.GetCurrentTenantId();
+
+        await LoadDocumentsAsync();
+
+        await LoadFlowDataAsync();
+        _chartNeedsRender = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_chartNeedsRender && !_isLoading && string.IsNullOrEmpty(_errorMessage))
+        {
+            _chartNeedsRender = false;
+            await RenderChartAsync();
+        }
+    }
+
+    private async Task LoadFlowDataAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _flowPoints.Clear();
+
+            if (_sourceMode == "document")
+            {
+                await LoadFromDocumentAsync();
+            }
+            else
+            {
+                await LoadFromFilePathAsync();
+            }
+
+            if (!_flowPoints.Any())
+            {
+                _errorMessage = "No valid data rows were parsed from the file.";
+                return;
+            }
+
+            _flowPoints.Sort((a, b) => a.Date.CompareTo(b.Date));
+            _averageFlow = _flowPoints.Average(p => p.Value);
+            ApplyThreshold();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Unable to load flow data: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private IEnumerable<FlowPoint> ParseLines(string[] lines)
+    {
+        var dateFormats = new[] { "M/d/yyyy", "M/d/yy", "d/M/yyyy", "d/M/yy", "yyyy-MM-dd" };
+
+        for (int i = 1; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                continue;
+            }
+
+            var parts = line.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2)
+            {
+                continue;
+            }
+
+            var rawDate = parts[0].Trim();
+            var rawValue = parts[1].Trim();
+
+            if (!TryParseDate(rawDate, dateFormats, out var date))
+            {
+                continue;
+            }
+
+            if (!double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var flowValue))
+            {
+                continue;
+            }
+
+            yield return new FlowPoint
+            {
+                Date = date,
+                Value = flowValue
+            };
+        }
+    }
+
+    private IEnumerable<FlowPoint> ParseSheetRows(SheetData sheet)
+    {
+        if (sheet.Rows.Count < 2)
+            yield break;
+
+        var headers = sheet.Rows[0];
+        var dateIndex = GetColumnIndex(headers, "date", defaultIndex: 0);
+        var valueIndex = GetColumnIndex(headers, "flow", defaultIndex: 1);
+        var dateFormats = new[] { "M/d/yyyy", "M/d/yy", "d/M/yyyy", "d/M/yy", "yyyy-MM-dd" };
+
+        for (int i = 1; i < sheet.Rows.Count; i++)
+        {
+            var row = sheet.Rows[i];
+            if (row == null || row.Count == 0)
+            {
+                continue;
+            }
+
+            var rawDate = GetCell(row, dateIndex);
+            var rawValue = GetCell(row, valueIndex);
+
+            if (!TryParseDate(rawDate, dateFormats, out var date))
+            {
+                continue;
+            }
+
+            if (!double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var flowValue))
+            {
+                continue;
+            }
+
+            yield return new FlowPoint
+            {
+                Date = date,
+                Value = flowValue
+            };
+        }
+    }
+
+    private static string GetCell(IReadOnlyList<string> row, int index)
+    {
+        if (index < 0 || index >= row.Count)
+        {
+            return string.Empty;
+        }
+
+        return row[index]?.Trim() ?? string.Empty;
+    }
+
+    private static int GetColumnIndex(IReadOnlyList<string> headers, string keyword, int defaultIndex)
+    {
+        if (headers == null || headers.Count == 0)
+        {
+            return defaultIndex;
+        }
+
+        for (int i = 0; i < headers.Count; i++)
+        {
+            var header = headers[i]?.Trim() ?? string.Empty;
+            if (header.Equals(keyword, StringComparison.OrdinalIgnoreCase) || header.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
+        }
+
+        return defaultIndex < headers.Count ? defaultIndex : 0;
+    }
+
+    private static bool TryParseDate(string value, string[] formats, out DateTime date)
+    {
+        if (DateTime.TryParseExact(value, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out date))
+        {
+            return true;
+        }
+
+        return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+    }
+
+    private async Task LoadDocumentsAsync()
+    {
+        if (_userId == null || !_tenantId.HasValue)
+        {
+            _documents = new List<Document>();
+            return;
+        }
+
+        var docs = await DocumentService.GetAllDocumentsAsync(_userId, _tenantId.Value);
+        _documents = docs
+            .Where(d =>
+                (d.ContentType?.Contains("csv", StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (d.ContentType?.Contains("excel", StringComparison.OrdinalIgnoreCase) ?? false) ||
+                d.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) ||
+                d.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) ||
+                d.FileName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(d => d.UploadedAt)
+            .ToList();
+
+        if (_selectedDocumentId == 0 && _documents.Any())
+        {
+            _selectedDocumentId = _documents.First().Id;
+        }
+    }
+
+    private void ApplyThreshold()
+    {
+        if (!_flowPoints.Any())
+        {
+            _spikePoints = new();
+            return;
+        }
+
+        var threshold = _averageFlow * _thresholdMultiplier;
+        foreach (var point in _flowPoints)
+        {
+            point.IsSpike = point.Value >= threshold;
+        }
+
+        _spikePoints = _flowPoints
+            .Where(p => p.IsSpike)
+            .OrderByDescending(p => p.Value)
+            .ToList();
+    }
+
+    private async Task ThresholdChangedAsync()
+    {
+        if (_thresholdMultiplier <= 0)
+        {
+            _thresholdMultiplier = 1;
+        }
+
+        ApplyThreshold();
+        await RenderChartAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        await LoadFlowDataAsync();
+        _chartNeedsRender = true;
+    }
+
+    private async Task ResetPathAsync()
+    {
+        _flowFilePath = DefaultFlowFilePath;
+        await ReloadAsync();
+    }
+
+    private async Task LoadFromDocumentAsync()
+    {
+        if (_userId == null || !_tenantId.HasValue)
+        {
+            _errorMessage = "You must be signed in with an active tenant to load documents.";
+            return;
+        }
+
+        if (_documents == null)
+        {
+            await LoadDocumentsAsync();
+        }
+
+        if (_documents != null && !_documents.Any())
+        {
+            _errorMessage = "No CSV/Excel documents available. Upload one on the Documents page.";
+            return;
+        }
+
+        if (_selectedDocumentId <= 0)
+        {
+            _errorMessage = "Select a CSV or Excel document to load flow data.";
+            return;
+        }
+
+        var sheetDataList = await DocumentService.GetStructuredDataAsync(_selectedDocumentId, _userId, _tenantId.Value, maxRows: 0);
+        var sheet = sheetDataList.FirstOrDefault();
+        if (sheet == null || sheet.Rows.Count <= 1)
+        {
+            _errorMessage = "The selected document has no data rows.";
+            return;
+        }
+
+        foreach (var point in ParseSheetRows(sheet))
+        {
+            _flowPoints.Add(point);
+        }
+    }
+
+    private async Task LoadFromFilePathAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_flowFilePath) || !File.Exists(_flowFilePath))
+        {
+            _errorMessage = $"Flow file not found at '{_flowFilePath}'.";
+            return;
+        }
+
+        var lines = await File.ReadAllLinesAsync(_flowFilePath);
+        if (lines.Length <= 1)
+        {
+            _errorMessage = "The CSV file is empty.";
+            return;
+        }
+
+        foreach (var point in ParseLines(lines))
+        {
+            _flowPoints.Add(point);
+        }
+    }
+
+    private async Task RenderChartAsync()
+    {
+        if (!_flowPoints.Any())
+        {
+            return;
+        }
+
+        var labels = _flowPoints.Select(p => p.Date.ToString("yyyy-MM-dd")).ToList();
+        var values = _flowPoints.Select(p => p.Value).ToList();
+        var spikes = _flowPoints.Select(p => p.IsSpike).ToList();
+        var thresholdValue = _averageFlow * _thresholdMultiplier;
+
+        var chartConfig = new
+        {
+            type = "line",
+            data = new
+            {
+                labels,
+                datasets = new object[]
+                {
+                    new
+                    {
+                        label = "Flow (m^3/s)",
+                        data = values,
+                        fill = false,
+                        borderColor = "rgba(54, 162, 235, 0.9)",
+                        backgroundColor = "rgba(54, 162, 235, 0.1)",
+                        tension = 0.2,
+                        pointRadius = spikes.Select(isSpike => isSpike ? 5 : 2).ToList(),
+                        pointHoverRadius = spikes.Select(isSpike => isSpike ? 7 : 4).ToList(),
+                        pointBackgroundColor = spikes.Select(isSpike => isSpike ? "rgba(220, 53, 69, 0.9)" : "rgba(54, 162, 235, 0.9)").ToList()
+                    },
+                    new
+                    {
+                        label = $"Average ({FormatFlow(_averageFlow)} m^3/s)",
+                        data = Enumerable.Repeat(_averageFlow, _flowPoints.Count).ToList(),
+                        borderColor = "rgba(255, 193, 7, 0.95)",
+                        borderDash = new[] { 6, 6 },
+                        pointRadius = 0,
+                        fill = false
+                    },
+                    new
+                    {
+                        label = $"Threshold ({FormatFlow(thresholdValue)} m^3/s)",
+                        data = Enumerable.Repeat(thresholdValue, _flowPoints.Count).ToList(),
+                        borderColor = "rgba(40, 167, 69, 0.9)",
+                        borderDash = new[] { 4, 4 },
+                        pointRadius = 0,
+                        fill = false
+                    }
+                }
+            },
+            options = new
+            {
+                responsive = true,
+                maintainAspectRatio = false,
+                interaction = new { mode = "index", intersect = false },
+                scales = new
+                {
+                    x = new
+                    {
+                        title = new { display = true, text = "Date" },
+                        ticks = new { autoSkip = true, maxTicksLimit = 12 }
+                    },
+                    y = new
+                    {
+                        title = new { display = true, text = "Flow (m^3/s)" }
+                    }
+                },
+                plugins = new
+                {
+                    legend = new { position = "top" }
+                }
+            }
+        };
+
+        var jsonOptions = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        };
+
+        var chartConfigJson = JsonSerializer.Serialize(chartConfig, jsonOptions);
+        await JSRuntime.InvokeVoidAsync("chartPreview.renderChart", "flowEventsChart", chartConfigJson);
+    }
+
+    private static string FormatFlow(double value) => value.ToString("F3", CultureInfo.InvariantCulture);
+    private string FormatAboveAverage(double value)
+    {
+        if (_averageFlow <= 0)
+        {
+            return "N/A";
+        }
+
+        return (value / _averageFlow).ToString("P1", CultureInfo.InvariantCulture);
+    }
+
+    private class FlowPoint
+    {
+        public DateTime Date { get; set; }
+        public double Value { get; set; }
+        public bool IsSpike { get; set; }
+    }
+}

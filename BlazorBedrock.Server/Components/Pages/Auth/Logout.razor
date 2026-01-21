@@ -1,0 +1,28 @@
+@page "/auth/logout"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.JSInterop
+@attribute [AllowAnonymous]
+@inject IJSRuntime JSRuntime
+@rendermode InteractiveServer
+
+<div class="container">
+    <div class="card shadow mt-5">
+        <div class="card-body p-4 text-center">
+            <h6 class="mb-4">Logging out...</h6>
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // Redirect to server-side logout endpoint which handles cookie clearing properly
+            await JSRuntime.InvokeVoidAsync("location.replace", "/auth/logout-post");
+        }
+    }
+}

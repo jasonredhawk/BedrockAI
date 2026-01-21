@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="BedrockAI.Pages.SubscriptionPage"
+             Title="Subscription">
+
+    <VerticalStackLayout Padding="24" Spacing="12">
+        <Label Text="Current Plan" FontAttributes="Bold" />
+        <Label x:Name="PlanLabel" Text="None" />
+        <Label x:Name="PriceLabel" FontSize="12" TextColor="Gray" />
+
+        <Label Text="Change Plan" FontAttributes="Bold" />
+        <Picker x:Name="PlanPicker" Title="Select plan" />
+        <Button Text="Assign Plan" Clicked="OnAssignClicked" />
+
+        <Label Text="Stripe Checkout" FontAttributes="Bold" />
+        <HorizontalStackLayout Spacing="12">
+            <Button x:Name="CheckoutMonthlyButton" Text="Monthly Checkout" Clicked="OnCheckoutMonthlyClicked" />
+            <Button x:Name="CheckoutYearlyButton" Text="Yearly Checkout" Clicked="OnCheckoutYearlyClicked" />
+        </HorizontalStackLayout>
+
+        <Label Text="Limits" FontAttributes="Bold" />
+        <Label x:Name="LimitsLabel" FontSize="12" TextColor="Gray" />
+    </VerticalStackLayout>
+
+</ContentPage>
+
