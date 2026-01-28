@@ -19,6 +19,7 @@ using BedrockAI.Services.Tenant;
 using BedrockAI.Services.UserManagement;
 using CommunityToolkit.Maui;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Maui.Storage;
 
@@ -38,9 +39,24 @@ namespace BedrockAI
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
 
-            var dbPath = Path.Combine(FileSystem.AppDataDirectory, "bedrockai.db");
-            builder.Services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseSqlite($"Filename={dbPath}"));
+            builder.Configuration.AddJsonFile("appsettings.json", optional: true, reloadOnChange: true);
+
+            var databaseConfig = builder.Configuration.GetSection("Database");
+            var mysqlConnection = BuildMySqlConnectionString(databaseConfig, builder.Configuration);
+
+            if (!string.IsNullOrEmpty(mysqlConnection))
+            {
+                var serverVersion = ServerVersion.Parse(
+                    databaseConfig["ServerVersion"] ?? "8.0.36-mysql");
+                builder.Services.AddDbContext<ApplicationDbContext>(options =>
+                    options.UseMySql(mysqlConnection, serverVersion));
+            }
+            else
+            {
+                var dbPath = Path.Combine(FileSystem.AppDataDirectory, "bedrockai.db");
+                builder.Services.AddDbContext<ApplicationDbContext>(options =>
+                    options.UseSqlite($"Filename={dbPath}"));
+            }
 
             builder.Services
                 .AddIdentityCore<ApplicationUser>(options =>
@@ -104,6 +120,28 @@ namespace BedrockAI
             }
 
             return app;
+        }
+
+        private static string? BuildMySqlConnectionString(IConfigurationSection databaseConfig, IConfiguration configuration)
+        {
+            if (databaseConfig.Exists() && !string.IsNullOrEmpty(databaseConfig["DatabaseName"]))
+            {
+                var server = databaseConfig["Server"] ?? "localhost";
+                var port = databaseConfig["Port"] ?? "3306";
+                var databaseName = databaseConfig["DatabaseName"] ?? "BlazorBedrock";
+                var user = databaseConfig["User"] ?? "root";
+                var password = databaseConfig["Password"] ?? "";
+
+                if (server.StartsWith("/cloudsql/"))
+                {
+                    return $"Server={server};Database={databaseName};Uid={user};Pwd={password};";
+                }
+
+                return $"Server={server};Database={databaseName};User={user};Password={password};Port={port};AllowUserVariables=True;AllowLoadLocalInfile=True;";
+            }
+
+            var fallback = configuration.GetConnectionString("DefaultConnection");
+            return string.IsNullOrWhiteSpace(fallback) ? null : fallback;
         }
     }
 }

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BedrockAI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0+85e5e055a6263ecaff40a96f912e590b01866d05")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0+608edf608ed3eb7cc80421e51ba0a81a4194a40c")]
 [assembly: System.Reflection.AssemblyProductAttribute("BedrockAI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BedrockAI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

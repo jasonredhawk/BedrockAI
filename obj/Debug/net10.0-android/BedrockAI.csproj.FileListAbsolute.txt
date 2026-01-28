@@ -3278,3 +3278,17 @@ C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\andro
 C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\src\crc648afdc667cfb0dccb\ViewRenderer_2.java
 C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\src\crc648fc34c62be8fbbff\Snackbar_SnackbarCallback.java
 C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\src\crc64d6358e7bf64fbac4\SpeechToTextImplementation_SpeechRecognitionListener.java
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\BedrockAI.sourcelink.json
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\bin\Debug\net10.0-android\appsettings.json
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\arm64-v8a\MySqlConnector.dll
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\arm64-v8a\MySqlConnector.jlo.xml
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\arm64-v8a\MySqlConnector.typemap.xml
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\arm64-v8a\Pomelo.EntityFrameworkCore.MySql.dll
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\arm64-v8a\Pomelo.EntityFrameworkCore.MySql.jlo.xml
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\arm64-v8a\Pomelo.EntityFrameworkCore.MySql.typemap.xml
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\x86_64\MySqlConnector.dll
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\x86_64\MySqlConnector.jlo.xml
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\x86_64\MySqlConnector.typemap.xml
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\x86_64\Pomelo.EntityFrameworkCore.MySql.dll
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\x86_64\Pomelo.EntityFrameworkCore.MySql.jlo.xml
+C:\Users\ouelletf\Documents\Jason\repo\BedrockAI\obj\Debug\net10.0-android\android\assets\x86_64\Pomelo.EntityFrameworkCore.MySql.typemap.xml

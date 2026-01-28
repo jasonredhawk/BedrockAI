@@ -204,6 +204,33 @@ public class DatabaseSeeder
                 return;
             }
         }
+        else
+        {
+            // Ensure core flags are set for the default admin account.
+            if (!adminUser.IsActive || !adminUser.IsMasterAdmin || !adminUser.EmailConfirmed)
+            {
+                adminUser.IsActive = true;
+                adminUser.IsMasterAdmin = true;
+                adminUser.EmailConfirmed = true;
+                await _userManager.UpdateAsync(adminUser);
+            }
+
+            // If the admin has never logged in, ensure the default password matches.
+            var hasPassword = await _userManager.HasPasswordAsync(adminUser);
+            if (!hasPassword)
+            {
+                await _userManager.AddPasswordAsync(adminUser, adminPassword);
+            }
+            else if (adminUser.LastLoginAt == null)
+            {
+                var passwordValid = await _userManager.CheckPasswordAsync(adminUser, adminPassword);
+                if (!passwordValid)
+                {
+                    var resetToken = await _userManager.GeneratePasswordResetTokenAsync(adminUser);
+                    await _userManager.ResetPasswordAsync(adminUser, resetToken, adminPassword);
+                }
+            }
+        }
 
         var adminRole = await _roleManager.FindByNameAsync("Admin");
         if (adminRole != null)

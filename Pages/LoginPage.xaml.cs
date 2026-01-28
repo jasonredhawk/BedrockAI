@@ -38,10 +38,20 @@ public partial class LoginPage : ContentPage
         {
             await _notificationService.ShowSuccessAsync("Welcome back.");
             await Shell.Current.GoToAsync("//home");
+            return;
+        }
+
+        if (result.IsLockedOut)
+        {
+            await _notificationService.ShowErrorAsync("Account is locked. Try again later.");
+        }
+        else if (result.IsNotAllowed)
+        {
+            await _notificationService.ShowErrorAsync("Account is inactive.");
         }
         else
         {
-            await _notificationService.ShowErrorAsync("Login failed.");
+            await _notificationService.ShowErrorAsync("Login failed. Check your email and password.");
         }
     }
 

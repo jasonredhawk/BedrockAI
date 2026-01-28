@@ -49,8 +49,12 @@ public class IdentityService : IIdentityService
             var user = await _userManager.FindByEmailAsync(email);
             if (user == null)
             {
-                // User not found - return failed without revealing this to prevent user enumeration
-                return SignInResult.Failed;
+                user = await _userManager.FindByNameAsync(email);
+                if (user == null)
+                {
+                    // User not found - return failed without revealing this to prevent user enumeration
+                    return SignInResult.Failed;
+                }
             }
 
             if (!user.IsActive)
@@ -59,10 +63,19 @@ public class IdentityService : IIdentityService
                 return SignInResult.NotAllowed;
             }
 
+            if (await _userManager.IsLockedOutAsync(user))
+            {
+                return SignInResult.LockedOut;
+            }
+
             var isValid = await _userManager.CheckPasswordAsync(user, password);
             if (!isValid)
             {
                 await _userManager.AccessFailedAsync(user);
+                if (await _userManager.IsLockedOutAsync(user))
+                {
+                    return SignInResult.LockedOut;
+                }
                 return SignInResult.Failed;
             }
 
